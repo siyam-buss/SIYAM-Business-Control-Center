@@ -1,0 +1,6 @@
+{
+  "name": "SIYAM Business Control Center",
+  "description": "Enterprise management and control center for multi-branch organizations, accounting, and operations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
