@@ -3,13 +3,33 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Phase 1 foundation API for SIYAM Business Control Center
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+    description: Health and readiness operations
+  - name: identity
+    description: Current user and access context
+  - name: organizations
+    description: Organization foundation
+  - name: businesses
+    description: Business foundation
+  - name: branches
+    description: Branch foundation
+  - name: warehouses
+    description: Warehouse foundation
+  - name: access
+    description: Roles and permissions
+  - name: audit
+    description: Immutable audit history
+  - name: accounting
+    description: Accounting foundation
+  - name: approvals
+    description: Approval foundation
+  - name: system
+    description: Foundation status and readiness summaries
 paths:
   /healthz:
     get:
@@ -24,13 +44,1026 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /readiness:
+    get:
+      operationId: readinessCheck
+      tags: [health]
+      summary: Readiness check
+      responses:
+        "200":
+          description: Ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessStatus"
+        "503":
+          description: Not ready
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadinessStatus"
+  /me:
+    get:
+      operationId: getCurrentUser
+      tags: [identity]
+      summary: Get the signed-in user
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /access-context:
+    get:
+      operationId: getAccessContext
+      tags: [identity]
+      summary: Get the user's organizations, scopes, roles, and permissions
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Access context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccessContext"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /organizations:
+    get:
+      operationId: listOrganizations
+      tags: [organizations]
+      summary: List organizations available to the current user
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Organizations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Organization"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: createOrganization
+      tags: [organizations]
+      summary: Create an organization
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganizationInput"
+      responses:
+        "201":
+          description: Created organization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organization"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /businesses:
+    get:
+      operationId: listBusinesses
+      tags: [businesses]
+      summary: List businesses in an organization
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Businesses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Business"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createBusiness
+      tags: [businesses]
+      summary: Create a business in an organization
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessInput"
+      responses:
+        "201":
+          description: Created business
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Business"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /branches:
+    get:
+      operationId: listBranches
+      tags: [branches]
+      summary: List branches in a business
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/BusinessId"
+      responses:
+        "200":
+          description: Branches
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Branch"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createBranch
+      tags: [branches]
+      summary: Create a branch
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BranchInput"
+      responses:
+        "201":
+          description: Created branch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Branch"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /warehouses:
+    get:
+      operationId: listWarehouses
+      tags: [warehouses]
+      summary: List warehouses in a branch or business
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/BusinessId"
+        - $ref: "#/components/parameters/BranchId"
+      responses:
+        "200":
+          description: Warehouses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Warehouse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createWarehouse
+      tags: [warehouses]
+      summary: Create a warehouse
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WarehouseInput"
+      responses:
+        "201":
+          description: Created warehouse
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Warehouse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+  /roles:
+    get:
+      operationId: listRoles
+      tags: [access]
+      summary: List roles in an organization
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+      responses:
+        "200":
+          description: Roles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Role"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /permissions:
+    get:
+      operationId: listPermissions
+      tags: [access]
+      summary: List available permissions
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Permissions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Permission"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      summary: List immutable audit events
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/BusinessIdOptional"
+        - $ref: "#/components/parameters/BranchIdOptional"
+        - $ref: "#/components/parameters/ActorIdOptional"
+        - $ref: "#/components/parameters/ActionOptional"
+        - $ref: "#/components/parameters/FromOptional"
+        - $ref: "#/components/parameters/ToOptional"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Audit events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogPage"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /approvals:
+    get:
+      operationId: listApprovalRequests
+      tags: [approvals]
+      summary: List approval requests
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/BusinessIdOptional"
+        - $ref: "#/components/parameters/ApprovalStatusOptional"
+      responses:
+        "200":
+          description: Approval requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApprovalRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /accounting-periods:
+    get:
+      operationId: listAccountingPeriods
+      tags: [accounting]
+      summary: List accounting periods
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/BusinessId"
+      responses:
+        "200":
+          description: Accounting periods
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccountingPeriod"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /accounts:
+    get:
+      operationId: listAccounts
+      tags: [accounting]
+      summary: List chart of accounts
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/BusinessId"
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Account"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /currencies:
+    get:
+      operationId: listCurrencies
+      tags: [accounting]
+      summary: List active currencies
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Currencies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Currency"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /tax-rates:
+    get:
+      operationId: listTaxRates
+      tags: [accounting]
+      summary: List tax rates
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/BusinessId"
+      responses:
+        "200":
+          description: Tax rates
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaxRate"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /system/summary:
+    get:
+      operationId: getSystemSummary
+      tags: [system]
+      summary: Get foundation status summary
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Foundation status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
 components:
+  securitySchemes:
+    clerkSession:
+      type: apiKey
+      in: cookie
+      name: __session
+  parameters:
+    OrganizationId:
+      name: organizationId
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BusinessId:
+      name: businessId
+      in: query
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BusinessIdOptional:
+      name: businessId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    BranchId:
+      name: branchId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    BranchIdOptional:
+      name: branchId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    ActorIdOptional:
+      name: actorId
+      in: query
+      required: false
+      schema:
+        type: string
+        format: uuid
+    ActionOptional:
+      name: action
+      in: query
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+    FromOptional:
+      name: from
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+    ToOptional:
+      name: to
+      in: query
+      required: false
+      schema:
+        type: string
+        format: date-time
+    ApprovalStatusOptional:
+      name: status
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [requested, approved, rejected]
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema:
+        type: string
+  responses:
+    Unauthorized:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Forbidden:
+      description: Permission denied
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Conflict:
+      description: Resource conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
   schemas:
+    ErrorResponse:
+      type: object
+      required: [error, code, requestId]
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+        requestId:
+          type: string
     HealthStatus:
       type: object
+      required: [status, version]
       properties:
         status:
           type: string
-      required:
-        - status
-
+          enum: [ok]
+        version:
+          type: string
+    ReadinessStatus:
+      type: object
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          enum: [ready, not_ready]
+        database:
+          type: string
+          enum: [ok, unavailable]
+        version:
+          type: string
+    Organization:
+      type: object
+      required: [id, name, slug, baseCurrencyCode, timezone, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        baseCurrencyCode:
+          type: string
+          minLength: 3
+          maxLength: 3
+        timezone:
+          type: string
+        status:
+          type: string
+          enum: [active, archived]
+        permissionVersion:
+          type: integer
+          minimum: 1
+    OrganizationInput:
+      type: object
+      required: [name, slug, baseCurrencyCode, timezone]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        slug:
+          type: string
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          maxLength: 80
+        baseCurrencyCode:
+          type: string
+          minLength: 3
+          maxLength: 3
+        timezone:
+          type: string
+          minLength: 1
+    Business:
+      type: object
+      required: [id, organizationId, name, businessType, baseCurrencyCode, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        businessType:
+          type: string
+          enum: [mobile, agriculture, mill, distribution, clothing, shoes, logistics, property, other]
+        baseCurrencyCode:
+          type: string
+        fiscalYearStart:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [active, archived]
+    BusinessInput:
+      type: object
+      required: [organizationId, name, businessType, baseCurrencyCode, fiscalYearStart]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        businessType:
+          type: string
+          enum: [mobile, agriculture, mill, distribution, clothing, shoes, logistics, property, other]
+        baseCurrencyCode:
+          type: string
+          minLength: 3
+          maxLength: 3
+        fiscalYearStart:
+          type: string
+          format: date
+    Branch:
+      type: object
+      required: [id, businessId, code, name, timezone, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        timezone:
+          type: string
+        address:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [active, archived]
+    BranchInput:
+      type: object
+      required: [businessId, code, name, timezone]
+      properties:
+        businessId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        timezone:
+          type: string
+        address:
+          type: string
+    Warehouse:
+      type: object
+      required: [id, businessId, branchId, code, name, warehouseType, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        warehouseType:
+          type: string
+          enum: [store, warehouse, farm_storage, mill, transit, other]
+        status:
+          type: string
+          enum: [active, archived]
+    WarehouseInput:
+      type: object
+      required: [businessId, branchId, code, name, warehouseType]
+      properties:
+        businessId:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        warehouseType:
+          type: string
+          enum: [store, warehouse, farm_storage, mill, transit, other]
+    CurrentUser:
+      type: object
+      required: [id, clerkUserId, displayName, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        clerkUserId:
+          type: string
+        displayName:
+          type: string
+        email:
+          type: [string, "null"]
+        status:
+          type: string
+          enum: [active, suspended]
+    AccessContext:
+      type: object
+      required: [user, organizations, roles, permissions, permissionVersion]
+      properties:
+        user:
+          $ref: "#/components/schemas/CurrentUser"
+        organizations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Organization"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleAssignment"
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Permission"
+        permissionVersion:
+          type: integer
+          minimum: 1
+    Role:
+      type: object
+      required: [id, organizationId, name, isSystemRole]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        isSystemRole:
+          type: boolean
+    RoleAssignment:
+      type: object
+      required: [id, roleId, roleName, organizationId]
+      properties:
+        id:
+          type: string
+          format: uuid
+        roleId:
+          type: string
+          format: uuid
+        roleName:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        businessId:
+          type: [string, "null"]
+          format: uuid
+        branchId:
+          type: [string, "null"]
+          format: uuid
+        warehouseId:
+          type: [string, "null"]
+          format: uuid
+    Permission:
+      type: object
+      required: [id, code, module, description]
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        module:
+          type: string
+        description:
+          type: string
+    AuditLog:
+      type: object
+      required: [id, action, entityType, occurredAt, actorDisplayName, payloadHash]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        businessId:
+          type: [string, "null"]
+          format: uuid
+        branchId:
+          type: [string, "null"]
+          format: uuid
+        action:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: [string, "null"]
+        actorDisplayName:
+          type: string
+        reason:
+          type: [string, "null"]
+        occurredAt:
+          type: string
+          format: date-time
+        requestId:
+          type: [string, "null"]
+        correlationId:
+          type: [string, "null"]
+        payloadHash:
+          type: string
+        eventVersion:
+          type: integer
+    AuditLogPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLog"
+        nextCursor:
+          type: [string, "null"]
+    ApprovalRequest:
+      type: object
+      required: [id, documentId, actionType, status, requestedAt, requestedByName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        actionType:
+          type: string
+        status:
+          type: string
+          enum: [requested, approved, rejected]
+        threshold:
+          type: [number, "null"]
+        reason:
+          type: [string, "null"]
+        requestedByName:
+          type: string
+        approvedByName:
+          type: [string, "null"]
+        requestedAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: [string, "null"]
+          format: date-time
+    AccountingPeriod:
+      type: object
+      required: [id, businessId, startsOn, endsOn, status]
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        startsOn:
+          type: string
+          format: date
+        endsOn:
+          type: string
+          format: date
+        status:
+          type: string
+          enum: [open, closed]
+    Account:
+      type: object
+      required: [id, businessId, code, name, accountType, normalBalance, active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        parentId:
+          type: [string, "null"]
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        accountType:
+          type: string
+          enum: [asset, liability, equity, revenue, expense, other]
+        normalBalance:
+          type: string
+          enum: [debit, credit]
+        active:
+          type: boolean
+    Currency:
+      type: object
+      required: [code, name, minorUnit, active]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        minorUnit:
+          type: integer
+        active:
+          type: boolean
+    TaxRate:
+      type: object
+      required: [id, businessId, name, rate, treatment, active]
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        rate:
+          type: number
+        treatment:
+          type: string
+          enum: [exclusive, inclusive, exempt]
+        direction:
+          type: string
+          enum: [input, output, none]
+        active:
+          type: boolean
+    SystemSummary:
+      type: object
+      required: [organizationCount, businessCount, branchCount, warehouseCount, auditEventCount, modules]
+      properties:
+        organizationCount:
+          type: integer
+        businessCount:
+          type: integer
+        branchCount:
+          type: integer
+        warehouseCount:
+          type: integer
+        auditEventCount:
+          type: integer
+        modules:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModuleStatus"
+    ModuleStatus:
+      type: object
+      required: [name, status, note]
+      properties:
+        name:
+          type: string
+        status:
+          type: string
+          enum: [available, foundation, not_available]
+        note:
+          type: string

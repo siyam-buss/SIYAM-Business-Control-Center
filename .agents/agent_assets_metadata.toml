@@ -1,0 +1,47 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "_R8Rn4gjYmy1HX-ePZpQj"
+uri = "file://.local/conversation-workspace/files/docs/SIYAM-BUSINESS-CONTROL-CENTER-ARCHITECTURE.md"
+type = "text"
+title = "SIYAM Business Control Center — Architecture Package"
+description = "Review-ready architecture package covering system design, schema, accounting, inventory, security, offline sync, AI boundaries, testing, version control, and phased roadmap. No application implementation included."
+logical_id = "ca946135-f8e2-4501-a965-6840dfb55eea"
+content_hash = "sha256:db887b888f597ba5a4163325320f6709f1b343929997f607fbfa5f869ad4680e"
+size = 46567
+mtime_ms = 1789280701584
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/conversation:db2b0329-c57a-4700-8613-06d6a13bd6fa/ca946135-f8e2-4501-a965-6840dfb55eea/b181d1e7-4157-440d-8710-f0dfda5c5183"
+storage_version_token = "1789280708215550"
+content_type = "text/markdown"
+source_uri = "file://docs/SIYAM-BUSINESS-CONTROL-CENTER-ARCHITECTURE.md"
+
+[[outputs]]
+id = "Cv4H0zgefbW58u0y95x1f"
+uri = "file://.local/conversation-workspace/files/docs/SIYAM-PRE-IMPLEMENTATION-ARCHITECTURE-REVIEW.md"
+type = "text"
+title = "SIYAM — Pre-Implementation Architecture Review"
+description = "Final review of the approved architecture across scope isolation, accounting, inventory, sync, audit, security, scalability, AI, performance, recovery, and rewrite risk. No architecture source file was modified."
+logical_id = "bf268909-7e37-4075-9644-0130b25de0a8"
+content_hash = "sha256:0cab838dc1dcf32631bd459c260188f269fdab58f39fc0822b6cb1196a963df5"
+size = 39414
+mtime_ms = 1789282206360
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/conversation:db2b0329-c57a-4700-8613-06d6a13bd6fa/bf268909-7e37-4075-9644-0130b25de0a8/1de138bf-e10f-4983-b9e5-70e75630f044"
+storage_version_token = "1789282212565853"
+content_type = "text/markdown"
+source_uri = "file://docs/SIYAM-PRE-IMPLEMENTATION-ARCHITECTURE-REVIEW.md"
+
+[[outputs]]
+id = "KQSqrMWaEsPuQMrAD_Vl5"
+uri = "file://.local/conversation-workspace/files/docs/SIYAM-FINAL-ARCHITECTURE-REVIEW-REVISION-1.md"
+type = "text"
+title = "SIYAM — Final Architecture Review, Revision 1"
+description = "Final verification after applying the approved pre-Phase-1 findings. Status: READY FOR PHASE 1. No application code or Phase 1 migrations were written."
+logical_id = "425ec2d2-6ac8-4687-8f7d-c2ce80cecf1c"
+content_hash = "sha256:d53183f6f062c7f71e5f2c7e3501a09b200869c88538f4290b5f714ac08470bc"
+size = 12473
+mtime_ms = 1789286271759
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/conversation:db2b0329-c57a-4700-8613-06d6a13bd6fa/425ec2d2-6ac8-4687-8f7d-c2ce80cecf1c/55998b34-0cee-49a7-8cdf-eccb7a716464"
+storage_version_token = "1789286279125992"
+content_type = "text/markdown"
+source_uri = "file://docs/SIYAM-FINAL-ARCHITECTURE-REVIEW-REVISION-1.md"

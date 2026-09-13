@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "SIYAM Business Control Center"
+description = "A secure foundation dashboard for managing SIYAM GROUP organizations, businesses, branches, warehouses, users, permissions, approvals, audit history, accounting periods, and system health."
+version = "1.0.0"
+id = "artifacts/siyam-control-center"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18243
+
+[services.development]
+run = "pnpm --filter @workspace/siyam-control-center run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/siyam-control-center", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/siyam-control-center/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18243"
+BASE_PATH = "/"
