@@ -1,0 +1,1 @@
+ALTER TABLE "journal_entries" ADD CONSTRAINT "journal_entries_posted_balance_check" CHECK ("status" != 'POSTED' OR "total_debit" = "total_credit");

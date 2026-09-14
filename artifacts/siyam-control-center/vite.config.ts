@@ -15,6 +15,27 @@ export default defineConfig({
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
+    {
+      name: 'api-server-middleware',
+      configureServer(server) {
+        server.middlewares.use(async (req, res, next) => {
+          if (req.url && (req.url === '/api' || req.url.startsWith('/api/') || req.url.startsWith('/api?'))) {
+            try {
+              const appModule = await server.ssrLoadModule(
+                path.resolve(import.meta.dirname, '../api-server/src/app.ts')
+              );
+              const apiApp = appModule.default || appModule;
+              apiApp(req, res, next);
+            } catch (err) {
+              console.error('[API Error in Vite Middleware]:', err);
+              next(err);
+            }
+          } else {
+            next();
+          }
+        });
+      },
+    },
     ...(process.env.NODE_ENV !== 'production' &&
     process.env.REPL_ID !== undefined
       ? [

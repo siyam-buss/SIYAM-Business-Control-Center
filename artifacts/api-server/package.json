@@ -7,11 +7,13 @@
     "dev": "node ./build.mjs && node --enable-source-maps ./dist/index.mjs",
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node ./build.mjs && node --test ./dist/tests/phase1.test.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.67",
     "@clerk/shared": "^4.31.1",
+    "@electric-sql/pglite": "^0.5.8",
     "@workspace/api-zod": "*",
     "@workspace/db": "*",
     "cookie-parser": "^1.4.7",

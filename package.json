@@ -12,10 +12,12 @@
     "build": "npm run build --workspace=@workspace/siyam-control-center && node -e \"const fs = require('fs'); if (fs.existsSync('artifacts/siyam-control-center/dist')) fs.cpSync('artifacts/siyam-control-center/dist', 'dist', { recursive: true });\"",
     "typecheck:libs": "tsc --build",
     "typecheck": "tsc --build",
-    "lint": "tsc --build"
+    "lint": "tsc --build",
+    "test": "npm run test --workspace=@workspace/api-server"
   },
   "private": true,
   "dependencies": {
+    "@electric-sql/pglite": "^0.5.8",
     "@replit/connectors-sdk": "^0.4.3"
   },
   "devDependencies": {
