@@ -14,6 +14,7 @@ import systemRouter from "./system";
 import catalogRouter from "./catalog";
 import pricingRouter from "./pricing";
 import partiesRouter from "./parties";
+import salesRouter from "./sales";
 
 const router: IRouter = Router();
 
@@ -32,5 +33,6 @@ router.use(systemRouter);
 router.use(catalogRouter);
 router.use(pricingRouter);
 router.use(partiesRouter);
+router.use(salesRouter);
 
 export default router;

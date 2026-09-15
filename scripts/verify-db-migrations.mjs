@@ -17,6 +17,7 @@ async function runTest() {
     "0001_hard_kronos.sql",
     "0002_flawless_zodiak.sql",
     "0003_rapid_molecule_man.sql",
+    "0004_brainy_patriot.sql",
   ];
 
   for (const migFile of migrations) {

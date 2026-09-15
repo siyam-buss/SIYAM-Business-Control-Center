@@ -29,6 +29,13 @@
       "when": 1789401216727,
       "tag": "0003_rapid_molecule_man",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789486368555,
+      "tag": "0004_brainy_patriot",
+      "breakpoints": true
     }
   ]
 }

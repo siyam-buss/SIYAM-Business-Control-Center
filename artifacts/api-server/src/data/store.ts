@@ -368,6 +368,117 @@ export interface SupplierRecord {
   updatedAt: Date;
 }
 
+export interface SalesInvoiceItemRecord {
+  id: string;
+  salesInvoiceId: string;
+  productId: string;
+  variantId?: string | null;
+  unitId: string;
+  taxRateId?: string | null;
+  quantity: number;
+  unitCost: number;
+  unitPrice: number;
+  discountPercentage: number;
+  discountAmount: number;
+  netAmount: number;
+  taxAmount: number;
+  lineTotal: number;
+  lineCogs: number;
+  incomeAccountId: string;
+  cogsAccountId: string;
+  lineOrder: number;
+}
+
+export interface SalesInvoiceRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  branchId: string;
+  warehouseId: string;
+  invoiceNumber: string;
+  invoiceType: "CASH_SALE" | "CREDIT_SALE" | "POS_TICKET" | "WHOLESALE";
+  status: "DRAFT" | "SUBMITTED" | "APPROVED" | "POSTED" | "REVERSED" | "CANCELLED" | "REJECTED";
+  invoiceDate: Date;
+  dueDate?: Date | null;
+  periodId: string;
+  customerId?: string | null;
+  currency: string;
+  subtotalAmount: number;
+  discountAmount: number;
+  taxAmount: number;
+  totalAmount: number;
+  paidAmount: number;
+  balanceAmount: number;
+  totalCogsAmount: number;
+  journalEntryId?: string | null;
+  cogsJournalEntryId?: string | null;
+  isImmutable: boolean;
+  overrideCreditLimit: boolean;
+  overrideReason?: string | null;
+  notes?: string | null;
+  metadata?: any;
+  postedAt?: Date | null;
+  postedBy?: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  items?: SalesInvoiceItemRecord[];
+}
+
+export interface SalesReceiptRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  branchId: string;
+  salesInvoiceId: string;
+  customerId?: string | null;
+  receiptNumber: string;
+  paymentMethod: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CARD" | "ON_ACCOUNT";
+  destinationAccountId: string;
+  amount: number;
+  tenderedAmount?: number | null;
+  changeAmount?: number | null;
+  referenceNumber?: string | null;
+  receiptDate: Date;
+  journalEntryId?: string | null;
+  createdAt: Date;
+}
+
+export interface SalesReturnItemRecord {
+  id: string;
+  salesReturnId: string;
+  productId: string;
+  quantity: number;
+  unitPrice: number;
+  unitCost: number;
+  lineTotal: number;
+  restockInventory: boolean;
+}
+
+export interface SalesReturnRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  branchId: string;
+  warehouseId: string;
+  salesInvoiceId: string;
+  customerId?: string | null;
+  returnNumber: string;
+  returnType: "FULL_REFUND" | "PARTIAL_REFUND" | "CREDIT_NOTE";
+  status: "DRAFT" | "SUBMITTED" | "APPROVED" | "POSTED" | "REVERSED" | "CANCELLED" | "REJECTED";
+  periodId: string;
+  subtotalAmount: number;
+  taxAmount: number;
+  totalRefundAmount: number;
+  restockedCogsAmount: number;
+  journalEntryId?: string | null;
+  restockJournalEntryId?: string | null;
+  reason: string;
+  postedAt?: Date | null;
+  postedBy?: string | null;
+  createdAt: Date;
+  items?: SalesReturnItemRecord[];
+}
+
 function computePayloadHash(data: unknown): string {
   return crypto.createHash("sha256").update(JSON.stringify(data)).digest("hex");
 }
@@ -401,6 +512,11 @@ class EnterpriseDataStore {
   public priceListItems: PriceListItemRecord[] = [];
   public customers: CustomerRecord[] = [];
   public suppliers: SupplierRecord[] = [];
+  public salesInvoices: SalesInvoiceRecord[] = [];
+  public salesInvoiceItems: SalesInvoiceItemRecord[] = [];
+  public salesReceipts: SalesReceiptRecord[] = [];
+  public salesReturns: SalesReturnRecord[] = [];
+  public salesReturnItems: SalesReturnItemRecord[] = [];
 
   constructor() {
     this.user = {
@@ -2218,6 +2334,1080 @@ class EnterpriseDataStore {
       }
     }
     return count;
+  }
+  public getCustomerOutstandingBalance(customerId: string): number {
+    return this.salesInvoices
+      .filter((inv) => inv.customerId === customerId && inv.status === "POSTED")
+      .reduce((sum, inv) => sum + (inv.balanceAmount || 0), 0);
+  }
+
+  public getCustomerOverdueStatus(customerId: string): {
+    isOverdue: boolean;
+    overdueCount: number;
+    maxOverdueDays: number;
+    overdueInvoices: string[];
+  } {
+    const customer = this.customers.find((c) => c.id === customerId);
+    if (!customer || !customer.creditDays) {
+      return { isOverdue: false, overdueCount: 0, maxOverdueDays: 0, overdueInvoices: [] };
+    }
+
+    const now = Date.now();
+    const overdueInvoices: string[] = [];
+    let maxOverdueDays = 0;
+
+    for (const inv of this.salesInvoices) {
+      if (inv.customerId === customerId && inv.status === "POSTED" && inv.balanceAmount > 0) {
+        if (inv.dueDate && new Date(inv.dueDate).getTime() < now) {
+          const daysPastDue = Math.floor((now - new Date(inv.dueDate).getTime()) / (1000 * 60 * 60 * 24));
+          if (daysPastDue > 0) {
+            overdueInvoices.push(inv.invoiceNumber);
+            if (daysPastDue > maxOverdueDays) {
+              maxOverdueDays = daysPastDue;
+            }
+          }
+        }
+      }
+    }
+
+    return {
+      isOverdue: overdueInvoices.length > 0,
+      overdueCount: overdueInvoices.length,
+      maxOverdueDays,
+      overdueInvoices,
+    };
+  }
+
+  public resolveAccount(businessId: string, accountIdOrCode?: string | null, fallbackCode: string = "4100"): AccountRecord {
+    if (accountIdOrCode) {
+      const exact = this.accounts.find((a) => a.id === accountIdOrCode && a.businessId === businessId);
+      if (exact) return exact;
+
+      const byCode = this.accounts.find((a) => a.businessId === businessId && a.code === accountIdOrCode);
+      if (byCode) return byCode;
+
+      const trailingCode = accountIdOrCode.slice(-4);
+      const byTrailing = this.accounts.find((a) => a.businessId === businessId && a.code === trailingCode);
+      if (byTrailing) return byTrailing;
+    }
+
+    const byFallback = this.accounts.find((a) => a.businessId === businessId && a.code === fallbackCode);
+    if (byFallback) return byFallback;
+
+    const globalFallback = this.accounts.find((a) => a.code === fallbackCode);
+    if (globalFallback) return globalFallback;
+
+    throw new Error(`Account code ${fallbackCode} not configured for business ${businessId}.`);
+  }
+
+  public createSalesInvoice(params: {
+    organizationId: string;
+    businessId: string;
+    branchId: string;
+    warehouseId: string;
+    invoiceType: "CASH_SALE" | "CREDIT_SALE" | "POS_TICKET" | "WHOLESALE";
+    customerId?: string | null;
+    invoiceDate?: Date;
+    dueDate?: Date | null;
+    periodId?: string;
+    currency?: string;
+    notes?: string | null;
+    overrideCreditLimit?: boolean;
+    overrideReason?: string | null;
+    items: Array<{
+      productId: string;
+      variantId?: string | null;
+      unitId?: string;
+      taxRateId?: string | null;
+      quantity: number;
+      unitPrice?: number;
+      discountPercentage?: number;
+    }>;
+    autoPost?: boolean;
+    payment?: {
+      paymentMethod: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CARD" | "ON_ACCOUNT";
+      destinationAccountId?: string;
+      amount?: number;
+      tenderedAmount?: number;
+      referenceNumber?: string;
+    };
+    actorId: string;
+    actorName: string;
+  }): SalesInvoiceRecord {
+    const business = this.businesses.find((b) => b.id === params.businessId);
+    if (!business) {
+      throw new Error(`Business ${params.businessId} not found.`);
+    }
+
+    if (!params.items || params.items.length === 0) {
+      throw new Error("Sales invoice must contain at least one line item.");
+    }
+
+    // Default accounting period if not supplied
+    let periodId = params.periodId;
+    if (!periodId) {
+      const activePeriod = this.accountingPeriods.find(
+        (p) => p.businessId === params.businessId && p.status === "open"
+      );
+      if (!activePeriod) {
+        throw new Error("No active open accounting period found for this business.");
+      }
+      periodId = activePeriod.id;
+    }
+
+    const defaultIncomeAccount = this.resolveAccount(params.businessId, null, "4100");
+    const defaultCogsAccount = this.resolveAccount(params.businessId, null, "5000");
+
+    const invoiceId = crypto.randomUUID();
+    const docPrefix = params.invoiceType === "POS_TICKET" ? "POS" : "INV";
+    const invoiceNumber = this.allocateDocumentNumber(params.businessId, docPrefix, "2026");
+
+    let subtotalAmount = 0;
+    let totalDiscountAmount = 0;
+    let totalTaxAmount = 0;
+    let totalCogsAmount = 0;
+
+    const lineRecords: SalesInvoiceItemRecord[] = [];
+
+    for (let i = 0; i < params.items.length; i++) {
+      const itemInput = params.items[i];
+      if (itemInput.quantity <= 0) {
+        throw new Error("Item quantity must be strictly greater than 0.");
+      }
+
+      const product = this.products.find((p) => p.id === itemInput.productId);
+      if (!product) {
+        throw new Error(`Product ${itemInput.productId} not found.`);
+      }
+      if (product.businessId !== params.businessId) {
+        throw new Error(`Product ${product.name} does not belong to business ${params.businessId}.`);
+      }
+
+      const unitPrice = itemInput.unitPrice !== undefined ? itemInput.unitPrice : product.standardPrice;
+      if (unitPrice < 0) {
+        throw new Error("Item unit price cannot be negative.");
+      }
+
+      const unitCost = product.standardCost;
+      const discountPercentage = itemInput.discountPercentage || 0;
+      if (discountPercentage < 0 || discountPercentage > 100) {
+        throw new Error("Discount percentage must be between 0 and 100.");
+      }
+
+      const grossLine = Number((itemInput.quantity * unitPrice).toFixed(4));
+      const discountAmount = Number(((grossLine * discountPercentage) / 100).toFixed(4));
+      const netAmount = Number((grossLine - discountAmount).toFixed(4));
+
+      // Calculate tax if applicable
+      let lineTax = 0;
+      if (itemInput.taxRateId || product.taxRateId) {
+        const taxId = itemInput.taxRateId || product.taxRateId;
+        const taxRate = this.taxRates.find((t) => t.id === taxId);
+        if (taxRate && taxRate.rate > 0) {
+          lineTax = Number(((netAmount * taxRate.rate) / 100).toFixed(4));
+        }
+      }
+
+      const lineTotal = Number((netAmount + lineTax).toFixed(4));
+      const lineCogs = Number((itemInput.quantity * unitCost).toFixed(4));
+
+      subtotalAmount += grossLine;
+      totalDiscountAmount += discountAmount;
+      totalTaxAmount += lineTax;
+      totalCogsAmount += lineCogs;
+
+      lineRecords.push({
+        id: crypto.randomUUID(),
+        salesInvoiceId: invoiceId,
+        productId: product.id,
+        variantId: itemInput.variantId || null,
+        unitId: itemInput.unitId || product.primaryUnitId,
+        taxRateId: itemInput.taxRateId || product.taxRateId || null,
+        quantity: itemInput.quantity,
+        unitCost,
+        unitPrice,
+        discountPercentage,
+        discountAmount,
+        netAmount,
+        taxAmount: lineTax,
+        lineTotal,
+        lineCogs,
+        incomeAccountId: this.resolveAccount(params.businessId, product.incomeAccountId, "4100").id,
+        cogsAccountId: this.resolveAccount(params.businessId, product.cogsAccountId, "5000").id,
+        lineOrder: i,
+      });
+    }
+
+    const totalAmount = Number((subtotalAmount - totalDiscountAmount + totalTaxAmount).toFixed(4));
+
+    // Credit limit & Overdue checks for CREDIT_SALE
+    if (params.invoiceType === "CREDIT_SALE") {
+      if (!params.customerId) {
+        throw new Error("Credit sales require a valid registered customer.");
+      }
+      const customer = this.customers.find((c) => c.id === params.customerId);
+      if (!customer) {
+        throw new Error(`Customer ${params.customerId} not found.`);
+      }
+
+      const outstandingBalance = this.getCustomerOutstandingBalance(customer.id);
+      const projectedTotal = outstandingBalance + totalAmount;
+
+      if (projectedTotal > customer.creditLimit && !params.overrideCreditLimit) {
+        throw new Error(
+          `CREDIT_LIMIT_EXCEEDED: Customer credit limit of ৳${customer.creditLimit.toFixed(2)} exceeded. Current outstanding ৳${outstandingBalance.toFixed(2)}, new invoice ৳${totalAmount.toFixed(2)}, projected ৳${projectedTotal.toFixed(2)}. Special Maker-Checker approval override required.`
+        );
+      }
+
+      const overdue = this.getCustomerOverdueStatus(customer.id);
+      if (overdue.isOverdue && !params.overrideCreditLimit) {
+        throw new Error(
+          `CREDIT_DAYS_OVERDUE: Customer has ${overdue.overdueCount} overdue invoice(s) exceeding allowed payment terms (${overdue.overdueInvoices.join(", ")}). Special Maker-Checker approval override required.`
+        );
+      }
+    }
+
+    // Determine due date for credit sales if not explicitly provided
+    let dueDate = params.dueDate || null;
+    if (params.invoiceType === "CREDIT_SALE" && !dueDate && params.customerId) {
+      const customer = this.customers.find((c) => c.id === params.customerId);
+      const creditDays = customer?.creditDays || 30;
+      dueDate = new Date(Date.now() + creditDays * 24 * 60 * 60 * 1000);
+    }
+
+    const invoice: SalesInvoiceRecord = {
+      id: invoiceId,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      branchId: params.branchId,
+      warehouseId: params.warehouseId,
+      invoiceNumber,
+      invoiceType: params.invoiceType,
+      status: "DRAFT",
+      invoiceDate: params.invoiceDate || new Date(),
+      dueDate,
+      periodId,
+      customerId: params.customerId || null,
+      currency: params.currency || business.baseCurrencyCode,
+      subtotalAmount: Number(subtotalAmount.toFixed(4)),
+      discountAmount: Number(totalDiscountAmount.toFixed(4)),
+      taxAmount: Number(totalTaxAmount.toFixed(4)),
+      totalAmount: Number(totalAmount.toFixed(4)),
+      paidAmount: 0,
+      balanceAmount: Number(totalAmount.toFixed(4)),
+      totalCogsAmount: Number(totalCogsAmount.toFixed(4)),
+      isImmutable: false,
+      overrideCreditLimit: Boolean(params.overrideCreditLimit),
+      overrideReason: params.overrideReason || null,
+      notes: params.notes || null,
+      metadata: {},
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      items: lineRecords,
+    };
+
+    this.salesInvoices.push(invoice);
+    this.salesInvoiceItems.push(...lineRecords);
+
+    this.recordAuditLog({
+      action: "SALES_INVOICE_CREATED",
+      entityType: "SALES_INVOICE",
+      entityId: invoice.id,
+      reason: `Created sales invoice ${invoice.invoiceNumber} (${invoice.invoiceType}) for ৳${invoice.totalAmount}`,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      actorId: params.actorId,
+    });
+
+    if (params.autoPost) {
+      return this.postSalesInvoice({
+        id: invoice.id,
+        actorId: params.actorId,
+        actorName: params.actorName,
+        payment: params.payment,
+      });
+    }
+
+    return invoice;
+  }
+
+  public updateSalesInvoice(
+    id: string,
+    updates: Partial<{
+      notes: string | null;
+      customerId: string | null;
+    }>
+  ): SalesInvoiceRecord {
+    const invoice = this.salesInvoices.find((inv) => inv.id === id);
+    if (!invoice) {
+      throw new Error(`Sales invoice ${id} not found.`);
+    }
+    if (invoice.isImmutable || invoice.status === "POSTED" || invoice.status === "REVERSED") {
+      throw new Error("DOCUMENT_LOCKED_IMMUTABLE: Cannot edit a POSTED, REVERSED, or immutable sales invoice.");
+    }
+    if (updates.notes !== undefined) {
+      invoice.notes = updates.notes;
+    }
+    if (updates.customerId !== undefined) {
+      invoice.customerId = updates.customerId;
+    }
+    invoice.updatedAt = new Date();
+    return invoice;
+  }
+
+  public reverseSalesInvoice(params: {
+    id: string;
+    reason: string;
+    actorId: string;
+    actorName: string;
+  }): SalesInvoiceRecord {
+    const invoice = this.salesInvoices.find((inv) => inv.id === params.id);
+    if (!invoice) {
+      throw new Error(`Sales invoice ${params.id} not found.`);
+    }
+    if (invoice.status !== "POSTED") {
+      throw new Error("Only POSTED sales invoices can be reversed.");
+    }
+    if (invoice.status === "REVERSED") {
+      throw new Error("Invoice is already reversed.");
+    }
+
+    // 1. Counter-entry for sales revenue journal (Debits and Credits inverted)
+    if (invoice.journalEntryId) {
+      const origJournal = this.journalEntries.find((j) => j.id === invoice.journalEntryId);
+      if (origJournal) {
+        const reversalLines = origJournal.lines.map((l) => ({
+          accountId: l.accountId,
+          branchId: l.branchId,
+          warehouseId: l.warehouseId,
+          debit: l.credit,
+          credit: l.debit,
+          description: `Reversal of ${origJournal.entryNumber}: ${l.description || ""}`,
+        }));
+
+        this.postJournalEntry({
+          organizationId: invoice.organizationId,
+          businessId: invoice.businessId,
+          branchId: invoice.branchId,
+          entryDate: new Date(),
+          periodId: invoice.periodId,
+          description: `REVERSAL of ${origJournal.entryNumber} for Invoice ${invoice.invoiceNumber}: ${params.reason}`,
+          currency: invoice.currency,
+          lines: reversalLines,
+          actorId: params.actorId,
+          actorName: params.actorName,
+        });
+      }
+    }
+
+    // 2. Counter-entry for COGS journal (Debits and Credits inverted)
+    if (invoice.cogsJournalEntryId) {
+      const origCogsJournal = this.journalEntries.find((j) => j.id === invoice.cogsJournalEntryId);
+      if (origCogsJournal) {
+        const cogsReversalLines = origCogsJournal.lines.map((l) => ({
+          accountId: l.accountId,
+          branchId: l.branchId,
+          warehouseId: l.warehouseId,
+          debit: l.credit,
+          credit: l.debit,
+          description: `Reversal of COGS ${origCogsJournal.entryNumber}: ${l.description || ""}`,
+        }));
+
+        this.postJournalEntry({
+          organizationId: invoice.organizationId,
+          businessId: invoice.businessId,
+          branchId: invoice.branchId,
+          entryDate: new Date(),
+          periodId: invoice.periodId,
+          description: `REVERSAL of COGS ${origCogsJournal.entryNumber} for Invoice ${invoice.invoiceNumber}: ${params.reason}`,
+          currency: invoice.currency,
+          lines: cogsReversalLines,
+          actorId: params.actorId,
+          actorName: params.actorName,
+        });
+      }
+    }
+
+    invoice.status = "REVERSED";
+    invoice.reversedAt = new Date();
+    invoice.reversedBy = params.actorId;
+    invoice.reversalReason = params.reason;
+    invoice.updatedAt = new Date();
+
+    this.recordAuditLog({
+      action: "SALES_INVOICE_REVERSED",
+      entityType: "SALES_INVOICE",
+      entityId: invoice.id,
+      reason: `Reversed sales invoice ${invoice.invoiceNumber}: ${params.reason}`,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      actorId: params.actorId,
+    });
+
+    return invoice;
+  }
+
+  public submitSalesInvoice(id: string, actorId: string): SalesInvoiceRecord {
+    const invoice = this.salesInvoices.find((inv) => inv.id === id);
+    if (!invoice) {
+      throw new Error(`Sales invoice ${id} not found.`);
+    }
+    if (invoice.isImmutable || invoice.status === "POSTED") {
+      throw new Error("DOCUMENT_LOCKED_IMMUTABLE: Cannot submit an already posted or locked invoice.");
+    }
+    invoice.status = "SUBMITTED";
+    invoice.updatedAt = new Date();
+
+    this.recordAuditLog({
+      action: "SALES_INVOICE_SUBMITTED",
+      entityType: "SALES_INVOICE",
+      entityId: invoice.id,
+      reason: `Submitted sales invoice ${invoice.invoiceNumber} for approval`,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      actorId,
+    });
+
+    return invoice;
+  }
+
+  public approveSalesInvoice(id: string, actorId: string, actorName: string): SalesInvoiceRecord {
+    const invoice = this.salesInvoices.find((inv) => inv.id === id);
+    if (!invoice) {
+      throw new Error(`Sales invoice ${id} not found.`);
+    }
+    if (invoice.isImmutable || invoice.status === "POSTED") {
+      throw new Error("DOCUMENT_LOCKED_IMMUTABLE: Cannot approve an already posted invoice.");
+    }
+
+    // Re-verify credit limit at approval time for credit sales
+    if (invoice.invoiceType === "CREDIT_SALE" && invoice.customerId) {
+      const customer = this.customers.find((c) => c.id === invoice.customerId);
+      if (customer) {
+        const outstanding = this.getCustomerOutstandingBalance(customer.id);
+        const projected = outstanding + invoice.totalAmount;
+        if (projected > customer.creditLimit && !invoice.overrideCreditLimit) {
+          throw new Error(
+            `CREDIT_LIMIT_EXCEEDED: Cannot approve. Customer credit limit of ৳${customer.creditLimit} exceeded (Current outstanding ৳${outstanding}, Invoice ৳${invoice.totalAmount}).`
+          );
+        }
+      }
+    }
+
+    invoice.status = "APPROVED";
+    invoice.updatedAt = new Date();
+
+    this.recordAuditLog({
+      action: "SALES_INVOICE_APPROVED",
+      entityType: "SALES_INVOICE",
+      entityId: invoice.id,
+      reason: `Approved sales invoice ${invoice.invoiceNumber} by ${actorName}`,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      actorId,
+    });
+
+    return invoice;
+  }
+
+  public postSalesInvoice(params: {
+    id: string;
+    actorId: string;
+    actorName: string;
+    payment?: {
+      paymentMethod: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CARD" | "ON_ACCOUNT";
+      destinationAccountId?: string;
+      amount?: number;
+      tenderedAmount?: number;
+      referenceNumber?: string;
+    };
+  }): SalesInvoiceRecord {
+    const invoice = this.salesInvoices.find((inv) => inv.id === params.id);
+    if (!invoice) {
+      throw new Error(`Sales invoice ${params.id} not found.`);
+    }
+    if (invoice.isImmutable || invoice.status === "POSTED") {
+      throw new Error("DOCUMENT_LOCKED_IMMUTABLE: Sales invoice is already posted and immutable.");
+    }
+
+    // Ensure items are populated
+    const items = this.salesInvoiceItems.filter((it) => it.salesInvoiceId === invoice.id);
+    if (items.length === 0) {
+      throw new Error("Cannot post sales invoice with zero line items.");
+    }
+
+    // Credit limit check on post
+    if (invoice.invoiceType === "CREDIT_SALE" && invoice.customerId) {
+      const customer = this.customers.find((c) => c.id === invoice.customerId);
+      if (customer) {
+        const outstanding = this.getCustomerOutstandingBalance(customer.id);
+        const projected = outstanding + invoice.totalAmount;
+        if (projected > customer.creditLimit && !invoice.overrideCreditLimit) {
+          throw new Error(
+            `CREDIT_LIMIT_EXCEEDED: Customer credit limit of ৳${customer.creditLimit.toFixed(2)} exceeded. Current outstanding ৳${outstanding.toFixed(2)}, new invoice ৳${invoice.totalAmount.toFixed(2)}.`
+          );
+        }
+      }
+    }
+
+    // GL Double Entry 1: Sales Revenue Recognition
+    // Determine debit account (Cash/Bank for POS/Cash Sale, or Trade AR for Credit Sale)
+    let debitAccountId: string;
+    if (invoice.invoiceType === "CREDIT_SALE") {
+      const customer = this.customers.find((c) => c.id === invoice.customerId);
+      debitAccountId = this.resolveAccount(invoice.businessId, customer?.arAccountId, "1200").id;
+    } else {
+      debitAccountId = this.resolveAccount(invoice.businessId, params.payment?.destinationAccountId, "1110").id;
+    }
+
+    if (!debitAccountId) {
+      throw new Error("Debit settlement account could not be resolved for sales posting.");
+    }
+
+    const netRevenueAmount = Number((invoice.subtotalAmount - invoice.discountAmount).toFixed(4));
+    const taxAmount = Number((invoice.taxAmount).toFixed(4));
+    const totalAmount = Number((invoice.totalAmount).toFixed(4));
+
+    const salesGlLines: Array<{
+      accountId: string;
+      debit: number;
+      credit: number;
+      description?: string;
+    }> = [];
+
+    // Line 1: Debit Settlement Account (AR or Cash/Bank)
+    salesGlLines.push({
+      accountId: debitAccountId,
+      debit: totalAmount,
+      credit: 0,
+      description: `Sales revenue settlement for ${invoice.invoiceNumber}`,
+    });
+
+    // Line 2: Credit Sales Revenue (4100)
+    const revenueAccount = this.resolveAccount(invoice.businessId, items[0].incomeAccountId, "4100");
+    salesGlLines.push({
+      accountId: revenueAccount.id,
+      debit: 0,
+      credit: netRevenueAmount,
+      description: `Product sales revenue for ${invoice.invoiceNumber}`,
+    });
+
+    // Line 3: Credit VAT Payable (2200) if tax applicable
+    if (taxAmount > 0) {
+      const vatAccount = this.resolveAccount(invoice.businessId, null, "2200");
+      salesGlLines.push({
+        accountId: vatAccount.id,
+        debit: 0,
+        credit: taxAmount,
+        description: `Output VAT payable on ${invoice.invoiceNumber}`,
+      });
+    }
+
+    const salesJournal = this.postJournalEntry({
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      branchId: invoice.branchId,
+      entryDate: invoice.invoiceDate,
+      periodId: invoice.periodId,
+      description: `Sales Invoice ${invoice.invoiceNumber} (${invoice.invoiceType}) posting`,
+      currency: invoice.currency,
+      lines: salesGlLines,
+      actorId: params.actorId,
+      actorName: params.actorName,
+    });
+
+    invoice.journalEntryId = salesJournal.id;
+
+    // GL Double Entry 2: Perpetual COGS Recognition (Debit COGS 5000, Credit Merchandise Inventory 1300)
+    if (invoice.totalCogsAmount > 0) {
+      const cogsAccount = this.resolveAccount(invoice.businessId, items[0].cogsAccountId, "5000");
+      const inventoryAccount = this.resolveAccount(invoice.businessId, null, "1300");
+
+      const cogsJournal = this.postJournalEntry({
+          organizationId: invoice.organizationId,
+          businessId: invoice.businessId,
+          branchId: invoice.branchId,
+          entryDate: invoice.invoiceDate,
+          periodId: invoice.periodId,
+          description: `Perpetual Inventory COGS recognition for ${invoice.invoiceNumber}`,
+          currency: invoice.currency,
+          lines: [
+            {
+              accountId: cogsAccount.id,
+              debit: invoice.totalCogsAmount,
+              credit: 0,
+              description: `COGS for ${invoice.invoiceNumber}`,
+            },
+            {
+              accountId: inventoryAccount.id,
+              debit: 0,
+              credit: invoice.totalCogsAmount,
+              description: `Inventory reduction for ${invoice.invoiceNumber}`,
+            },
+          ],
+          actorId: params.actorId,
+          actorName: params.actorName,
+        });
+        invoice.cogsJournalEntryId = cogsJournal.id;
+      }
+
+    // If POS ticket or Cash Sale, automatically record sales receipt payment
+    if (invoice.invoiceType === "POS_TICKET" || invoice.invoiceType === "CASH_SALE") {
+      const paymentAmount = params.payment?.amount !== undefined ? params.payment.amount : invoice.totalAmount;
+      const receiptNumber = this.allocateDocumentNumber(invoice.businessId, "REC", "2026");
+      const receipt: SalesReceiptRecord = {
+        id: crypto.randomUUID(),
+        organizationId: invoice.organizationId,
+        businessId: invoice.businessId,
+        branchId: invoice.branchId,
+        salesInvoiceId: invoice.id,
+        customerId: invoice.customerId,
+        receiptNumber,
+        paymentMethod: params.payment?.paymentMethod || "CASH",
+        destinationAccountId: debitAccountId,
+        amount: paymentAmount,
+        tenderedAmount: params.payment?.tenderedAmount || paymentAmount,
+        changeAmount: params.payment?.tenderedAmount ? Math.max(0, params.payment.tenderedAmount - paymentAmount) : 0,
+        referenceNumber: params.payment?.referenceNumber || null,
+        receiptDate: invoice.invoiceDate,
+        journalEntryId: salesJournal.id,
+        createdAt: new Date(),
+      };
+      this.salesReceipts.push(receipt);
+      invoice.paidAmount = paymentAmount;
+      invoice.balanceAmount = Number(Math.max(0, invoice.totalAmount - paymentAmount).toFixed(4));
+    }
+
+    invoice.status = "POSTED";
+    invoice.isImmutable = true;
+    invoice.postedAt = new Date();
+    invoice.postedBy = params.actorId;
+    invoice.updatedAt = new Date();
+
+    this.recordAuditLog({
+      action: "SALES_INVOICE_POSTED",
+      entityType: "SALES_INVOICE",
+      entityId: invoice.id,
+      reason: `Posted sales invoice ${invoice.invoiceNumber}. GL Journal: ${salesJournal.entryNumber}, COGS: ৳${invoice.totalCogsAmount}`,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      actorId: params.actorId,
+    });
+
+    return invoice;
+  }
+
+  public createSalesReceipt(params: {
+    organizationId: string;
+    businessId: string;
+    branchId: string;
+    salesInvoiceId: string;
+    paymentMethod: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CARD" | "ON_ACCOUNT";
+    destinationAccountId: string;
+    amount: number;
+    tenderedAmount?: number;
+    referenceNumber?: string;
+    actorId: string;
+    actorName: string;
+  }): SalesReceiptRecord {
+    const invoice = this.salesInvoices.find((inv) => inv.id === params.salesInvoiceId);
+    if (!invoice) {
+      throw new Error(`Sales invoice ${params.salesInvoiceId} not found.`);
+    }
+    if (invoice.status !== "POSTED") {
+      throw new Error("Receipts can only be recorded against posted sales invoices.");
+    }
+    if (params.amount <= 0) {
+      throw new Error("Payment amount must be greater than zero.");
+    }
+    if (params.amount > invoice.balanceAmount + 0.0001) {
+      throw new Error(
+        `Payment amount (৳${params.amount.toFixed(2)}) exceeds invoice open balance (৳${invoice.balanceAmount.toFixed(2)}).`
+      );
+    }
+
+    const arAccount = this.resolveAccount(invoice.businessId, null, "1200");
+    const destinationAccount = this.resolveAccount(invoice.businessId, params.destinationAccountId, "1110");
+
+    // Double Entry: Debit Cash/Bank, Credit Accounts Receivable
+    const receiptJournal = this.postJournalEntry({
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      branchId: invoice.branchId,
+      entryDate: new Date(),
+      periodId: invoice.periodId,
+      description: `Payment receipt for ${invoice.invoiceNumber} via ${params.paymentMethod}`,
+      currency: invoice.currency,
+      lines: [
+        {
+          accountId: destinationAccount.id,
+          debit: params.amount,
+          credit: 0,
+          description: `Receipt tender into destination account for ${invoice.invoiceNumber}`,
+        },
+        {
+          accountId: arAccount.id,
+          debit: 0,
+          credit: params.amount,
+          description: `Accounts receivable settlement for ${invoice.invoiceNumber}`,
+        },
+      ],
+      actorId: params.actorId,
+      actorName: params.actorName,
+    });
+
+    const receiptNumber = this.allocateDocumentNumber(invoice.businessId, "REC", "2026");
+    const receipt: SalesReceiptRecord = {
+      id: crypto.randomUUID(),
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      branchId: invoice.branchId,
+      salesInvoiceId: invoice.id,
+      customerId: invoice.customerId,
+      receiptNumber,
+      paymentMethod: params.paymentMethod,
+      destinationAccountId: params.destinationAccountId,
+      amount: params.amount,
+      tenderedAmount: params.tenderedAmount || params.amount,
+      changeAmount: params.tenderedAmount ? Math.max(0, params.tenderedAmount - params.amount) : 0,
+      referenceNumber: params.referenceNumber || null,
+      receiptDate: new Date(),
+      journalEntryId: receiptJournal.id,
+      createdAt: new Date(),
+    };
+
+    this.salesReceipts.push(receipt);
+    invoice.paidAmount = Number((invoice.paidAmount + params.amount).toFixed(4));
+    invoice.balanceAmount = Number(Math.max(0, invoice.totalAmount - invoice.paidAmount).toFixed(4));
+    invoice.updatedAt = new Date();
+
+    this.recordAuditLog({
+      action: "SALES_RECEIPT_RECORDED",
+      entityType: "SALES_RECEIPT",
+      entityId: receipt.id,
+      reason: `Recorded receipt ${receipt.receiptNumber} of ৳${params.amount} against invoice ${invoice.invoiceNumber}. Balance: ৳${invoice.balanceAmount}`,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      actorId: params.actorId,
+    });
+
+    return receipt;
+  }
+
+  public createSalesReturn(params: {
+    salesInvoiceId: string;
+    returnType: "FULL_REFUND" | "PARTIAL_REFUND" | "CREDIT_NOTE";
+    reason: string;
+    items?: Array<{
+      productId: string;
+      quantity: number;
+      restockInventory?: boolean;
+    }>;
+    actorId: string;
+    actorName: string;
+  }): SalesReturnRecord {
+    const invoice = this.salesInvoices.find((inv) => inv.id === params.salesInvoiceId);
+    if (!invoice) {
+      throw new Error(`Sales invoice ${params.salesInvoiceId} not found.`);
+    }
+    if (invoice.status !== "POSTED") {
+      throw new Error("Returns can only be processed against posted sales invoices.");
+    }
+
+    const invoiceItems = this.salesInvoiceItems.filter((it) => it.salesInvoiceId === invoice.id);
+    const returnItemsToProcess: Array<{
+      productId: string;
+      quantity: number;
+      unitPrice: number;
+      unitCost: number;
+      lineTotal: number;
+      restockInventory: boolean;
+    }> = [];
+
+    if (!params.items || params.items.length === 0) {
+      // Full return of all items
+      for (const it of invoiceItems) {
+        returnItemsToProcess.push({
+          productId: it.productId,
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          unitCost: it.unitCost,
+          lineTotal: it.netAmount,
+          restockInventory: true,
+        });
+      }
+    } else {
+      for (const reqItem of params.items) {
+        const matchingItem = invoiceItems.find((it) => it.productId === reqItem.productId);
+        if (!matchingItem) {
+          throw new Error(`Product ${reqItem.productId} was not part of invoice ${invoice.invoiceNumber}.`);
+        }
+        if (reqItem.quantity > matchingItem.quantity) {
+          throw new Error(`Return quantity (${reqItem.quantity}) exceeds purchased quantity (${matchingItem.quantity}).`);
+        }
+        returnItemsToProcess.push({
+          productId: matchingItem.productId,
+          quantity: reqItem.quantity,
+          unitPrice: matchingItem.unitPrice,
+          unitCost: matchingItem.unitCost,
+          lineTotal: Number((reqItem.quantity * matchingItem.unitPrice).toFixed(4)),
+          restockInventory: reqItem.restockInventory !== false,
+        });
+      }
+    }
+
+    const subtotalReturn = returnItemsToProcess.reduce((sum, it) => sum + it.lineTotal, 0);
+    const taxRateRatio = invoice.subtotalAmount > 0 ? invoice.taxAmount / invoice.subtotalAmount : 0;
+    const taxReturn = Number((subtotalReturn * taxRateRatio).toFixed(4));
+    const totalRefund = Number((subtotalReturn + taxReturn).toFixed(4));
+    const restockedCogs = returnItemsToProcess
+      .filter((it) => it.restockInventory)
+      .reduce((sum, it) => sum + it.quantity * it.unitCost, 0);
+
+    const returnNumber = this.allocateDocumentNumber(invoice.businessId, "RET", "2026");
+
+    // Double Entry 1: Revenue Reversal
+    // Debit Revenue (4100) & Debit VAT (2200), Credit Cash (1110) or Credit AR (1200)
+    const revenueAccount = this.resolveAccount(invoice.businessId, null, "4100");
+    const vatAccount = this.resolveAccount(invoice.businessId, null, "2200");
+    const cashAccount = this.resolveAccount(invoice.businessId, null, "1110");
+    const arAccount = this.resolveAccount(invoice.businessId, null, "1200");
+
+    const creditAccountId = params.returnType === "CREDIT_NOTE" ? arAccount.id : cashAccount.id;
+
+    const returnGlLines: Array<{
+      accountId: string;
+      debit: number;
+      credit: number;
+      description?: string;
+    }> = [
+      {
+        accountId: revenueAccount.id,
+        debit: subtotalReturn,
+        credit: 0,
+        description: `Sales revenue return reversal for ${invoice.invoiceNumber}`,
+      },
+    ];
+
+    if (taxReturn > 0 && vatAccount) {
+      returnGlLines.push({
+        accountId: vatAccount.id,
+        debit: taxReturn,
+        credit: 0,
+        description: `VAT payable return reversal for ${invoice.invoiceNumber}`,
+      });
+    }
+
+    returnGlLines.push({
+      accountId: creditAccountId,
+      debit: 0,
+      credit: totalRefund,
+      description: `Sales return refund settlement for ${invoice.invoiceNumber}`,
+    });
+
+    const returnJournal = this.postJournalEntry({
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      branchId: invoice.branchId,
+      entryDate: new Date(),
+      periodId: invoice.periodId,
+      description: `Sales Return ${returnNumber} for Invoice ${invoice.invoiceNumber}`,
+      currency: invoice.currency,
+      lines: returnGlLines,
+      actorId: params.actorId,
+      actorName: params.actorName,
+    });
+
+    // Double Entry 2: Restock Inventory COGS Reversal (Debit Merchandise Inventory 1300, Credit COGS 5000)
+    let restockJournalId: string | null = null;
+    if (restockedCogs > 0) {
+      const inventoryAccount = this.resolveAccount(invoice.businessId, null, "1300");
+      const cogsAccount = this.resolveAccount(invoice.businessId, null, "5000");
+
+      const restockJournal = this.postJournalEntry({
+        organizationId: invoice.organizationId,
+        businessId: invoice.businessId,
+        branchId: invoice.branchId,
+        entryDate: new Date(),
+        periodId: invoice.periodId,
+        description: `Inventory restock COGS reversal for Return ${returnNumber}`,
+        currency: invoice.currency,
+        lines: [
+          {
+            accountId: inventoryAccount.id,
+            debit: restockedCogs,
+            credit: 0,
+            description: `Restock inventory from return ${returnNumber}`,
+          },
+          {
+            accountId: cogsAccount.id,
+            debit: 0,
+            credit: restockedCogs,
+            description: `COGS reversal from return ${returnNumber}`,
+          },
+        ],
+        actorId: params.actorId,
+        actorName: params.actorName,
+      });
+      restockJournalId = restockJournal.id;
+    }
+
+    const returnRecordId = crypto.randomUUID();
+    const returnRecord: SalesReturnRecord = {
+      id: returnRecordId,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      branchId: invoice.branchId,
+      warehouseId: invoice.warehouseId,
+      salesInvoiceId: invoice.id,
+      customerId: invoice.customerId,
+      returnNumber,
+      returnType: params.returnType,
+      status: "POSTED",
+      periodId: invoice.periodId,
+      subtotalAmount: subtotalReturn,
+      taxAmount: taxReturn,
+      totalRefundAmount: totalRefund,
+      restockedCogsAmount: restockedCogs,
+      journalEntryId: returnJournal.id,
+      restockJournalEntryId: restockJournalId,
+      reason: params.reason,
+      postedAt: new Date(),
+      postedBy: params.actorId,
+      createdAt: new Date(),
+    };
+
+    const returnItemRecords: SalesReturnItemRecord[] = returnItemsToProcess.map((it) => ({
+      id: crypto.randomUUID(),
+      salesReturnId: returnRecordId,
+      productId: it.productId,
+      quantity: it.quantity,
+      unitPrice: it.unitPrice,
+      unitCost: it.unitCost,
+      lineTotal: it.lineTotal,
+      restockInventory: it.restockInventory,
+    }));
+
+    returnRecord.items = returnItemRecords;
+    this.salesReturns.push(returnRecord);
+    this.salesReturnItems.push(...returnItemRecords);
+
+    // If Credit Note, offset open balance of invoice
+    if (params.returnType === "CREDIT_NOTE") {
+      invoice.balanceAmount = Number(Math.max(0, invoice.balanceAmount - totalRefund).toFixed(4));
+      if (invoice.balanceAmount === 0 && invoice.paidAmount === 0) {
+        invoice.status = "REVERSED";
+      }
+    }
+
+    this.recordAuditLog({
+      action: "SALES_RETURN_POSTED",
+      entityType: "SALES_RETURN",
+      entityId: returnRecord.id,
+      reason: `Processed sales return ${returnRecord.returnNumber} (Refund ৳${totalRefund}, Restocked COGS ৳${restockedCogs}) for invoice ${invoice.invoiceNumber}`,
+      organizationId: invoice.organizationId,
+      businessId: invoice.businessId,
+      actorId: params.actorId,
+    });
+
+    return returnRecord;
+  }
+
+  public getSalesReports(businessId: string): {
+    summary: {
+      totalGrossSales: number;
+      totalDiscounts: number;
+      totalNetSales: number;
+      totalTaxes: number;
+      totalRevenue: number;
+      totalCogs: number;
+      grossProfit: number;
+      grossMarginPercentage: number;
+      invoiceCount: number;
+      paidCount: number;
+    };
+    byProduct: Array<{
+      productId: string;
+      productName: string;
+      sku: string;
+      quantitySold: number;
+      netRevenue: number;
+      cogs: number;
+      grossProfit: number;
+    }>;
+  } {
+    const invoices = this.salesInvoices.filter(
+      (inv) => inv.businessId === businessId && inv.status === "POSTED"
+    );
+
+    let totalGrossSales = 0;
+    let totalDiscounts = 0;
+    let totalTaxes = 0;
+    let totalRevenue = 0;
+    let totalCogs = 0;
+    let paidCount = 0;
+
+    const productMap = new Map<string, {
+      productId: string;
+      productName: string;
+      sku: string;
+      quantitySold: number;
+      netRevenue: number;
+      cogs: number;
+    }>();
+
+    for (const inv of invoices) {
+      totalGrossSales += inv.subtotalAmount;
+      totalDiscounts += inv.discountAmount;
+      totalTaxes += inv.taxAmount;
+      totalRevenue += inv.totalAmount;
+      totalCogs += inv.totalCogsAmount;
+      if (inv.balanceAmount === 0) {
+        paidCount++;
+      }
+
+      const items = this.salesInvoiceItems.filter((it) => it.salesInvoiceId === inv.id);
+      for (const it of items) {
+        const product = this.products.find((p) => p.id === it.productId);
+        const existing = productMap.get(it.productId) || {
+          productId: it.productId,
+          productName: product?.name || "Unknown",
+          sku: product?.sku || "SKU-UNKNOWN",
+          quantitySold: 0,
+          netRevenue: 0,
+          cogs: 0,
+        };
+        existing.quantitySold += it.quantity;
+        existing.netRevenue += it.netAmount;
+        existing.cogs += it.lineCogs;
+        productMap.set(it.productId, existing);
+      }
+    }
+
+    const totalNetSales = totalGrossSales - totalDiscounts;
+    const grossProfit = totalNetSales - totalCogs;
+    const grossMarginPercentage = totalNetSales > 0 ? (grossProfit / totalNetSales) * 100 : 0;
+
+    const byProduct = Array.from(productMap.values()).map((p) => ({
+      ...p,
+      grossProfit: Number((p.netRevenue - p.cogs).toFixed(4)),
+    }));
+
+    return {
+      summary: {
+        totalGrossSales: Number(totalGrossSales.toFixed(2)),
+        totalDiscounts: Number(totalDiscounts.toFixed(2)),
+        totalNetSales: Number(totalNetSales.toFixed(2)),
+        totalTaxes: Number(totalTaxes.toFixed(2)),
+        totalRevenue: Number(totalRevenue.toFixed(2)),
+        totalCogs: Number(totalCogs.toFixed(2)),
+        grossProfit: Number(grossProfit.toFixed(2)),
+        grossMarginPercentage: Number(grossMarginPercentage.toFixed(2)),
+        invoiceCount: invoices.length,
+        paidCount,
+      },
+      byProduct,
+    };
   }
 }
 
