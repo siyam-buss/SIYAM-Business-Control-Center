@@ -18,6 +18,8 @@ async function buildAll() {
     entryPoints: [
       path.resolve(artifactDir, "src/index.ts"),
       path.resolve(artifactDir, "src/tests/phase1.test.ts"),
+      path.resolve(artifactDir, "src/tests/phase2.test.ts"),
+      path.resolve(artifactDir, "src/tests/verify-v2-edge-cases.ts"),
     ],
     platform: "node",
     bundle: true,

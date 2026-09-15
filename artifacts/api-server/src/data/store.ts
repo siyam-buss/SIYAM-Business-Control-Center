@@ -227,6 +227,147 @@ export interface AuditLogRecord {
   eventVersion?: number;
 }
 
+export interface ProductUnitRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  name: string;
+  code: string;
+  symbol: string;
+  allowDecimals: boolean;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProductCategoryRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  parentId?: string | null;
+  name: string;
+  slug: string;
+  code: string;
+  description?: string | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface BrandRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProductVariantRecord {
+  id: string;
+  productId: string;
+  sku: string;
+  barcode?: string | null;
+  variantName: string;
+  attributesJson: Record<string, unknown>;
+  costOverride?: number | null;
+  priceOverride?: number | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface ProductRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  categoryId?: string | null;
+  brandId?: string | null;
+  primaryUnitId: string;
+  name: string;
+  sku: string;
+  barcode?: string | null;
+  productType: "GOODS" | "SERVICE" | "RAW_MATERIAL" | "FINISHED_GOOD";
+  description?: string | null;
+  standardCost: number;
+  standardPrice: number;
+  defaultTaxRateId?: string | null;
+  incomeAccountId?: string | null;
+  expenseAccountId?: string | null;
+  hasVariants: boolean;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PriceListItemRecord {
+  id: string;
+  priceListId: string;
+  productId: string;
+  productVariantId?: string | null;
+  unitPrice: number;
+  minQuantity: number;
+  createdAt: Date;
+}
+
+export interface PriceListRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  name: string;
+  currencyCode: string;
+  isDefault: boolean;
+  validFrom?: Date | null;
+  validTo?: Date | null;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CustomerRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  customerType: "INDIVIDUAL" | "CORPORATE" | "DEALER";
+  code: string;
+  name: string;
+  companyName?: string | null;
+  email?: string | null;
+  phone: string;
+  taxId?: string | null;
+  creditLimit: number;
+  creditDays: number;
+  defaultPriceListId?: string | null;
+  arAccountId?: string | null;
+  billingAddress?: any;
+  shippingAddress?: any;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface SupplierRecord {
+  id: string;
+  organizationId: string;
+  businessId: string;
+  supplierType: "VENDOR" | "FARMER_PRODUCER" | "MANUFACTURER" | "SERVICE_PROVIDER";
+  code: string;
+  name: string;
+  contactPerson?: string | null;
+  email?: string | null;
+  phone: string;
+  taxId?: string | null;
+  paymentTermsDays: number;
+  apAccountId?: string | null;
+  address?: any;
+  bankDetails?: any;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 function computePayloadHash(data: unknown): string {
   return crypto.createHash("sha256").update(JSON.stringify(data)).digest("hex");
 }
@@ -251,6 +392,15 @@ class EnterpriseDataStore {
   public idempotencyRecords: Map<string, IdempotencyRecord> = new Map();
   public outboxEvents: OutboxEventRecord[] = [];
   public numberingSequences: NumberingSequenceRecord[] = [];
+  public productUnits: ProductUnitRecord[] = [];
+  public productCategories: ProductCategoryRecord[] = [];
+  public brands: BrandRecord[] = [];
+  public products: ProductRecord[] = [];
+  public productVariants: ProductVariantRecord[] = [];
+  public priceLists: PriceListRecord[] = [];
+  public priceListItems: PriceListItemRecord[] = [];
+  public customers: CustomerRecord[] = [];
+  public suppliers: SupplierRecord[] = [];
 
   constructor() {
     this.user = {
@@ -453,7 +603,14 @@ class EnterpriseDataStore {
       { id: "00000000-0000-4000-8000-000000000054", code: "finance:period_close", module: "FINANCE", description: "Close and lock accounting periods" },
       { id: "00000000-0000-4000-8000-000000000055", code: "audit:read_all", module: "AUDIT", description: "View immutable cryptographic audit trails" },
       { id: "00000000-0000-4000-8000-000000000056", code: "approvals:decide", module: "APPROVALS", description: "Review and approve maker-checker requests" },
-      { id: "00000000-0000-4000-8000-000000000057", code: "security:admin", module: "SECURITY", description: "Manage RBAC roles and assignments" }
+      { id: "00000000-0000-4000-8000-000000000057", code: "security:admin", module: "SECURITY", description: "Manage RBAC roles and assignments" },
+      { id: "00000000-0000-4000-8000-000000000061", code: "catalog.view", module: "CATALOG", description: "View products, categories, units, and brands" },
+      { id: "00000000-0000-4000-8000-000000000062", code: "catalog.create", module: "CATALOG", description: "Create products, categories, units, and brands" },
+      { id: "00000000-0000-4000-8000-000000000063", code: "catalog.update", module: "CATALOG", description: "Update products, categories, units, and brands" },
+      { id: "00000000-0000-4000-8000-000000000064", code: "parties.view", module: "PARTIES", description: "View customers and suppliers" },
+      { id: "00000000-0000-4000-8000-000000000065", code: "parties.create", module: "PARTIES", description: "Create customers and suppliers" },
+      { id: "00000000-0000-4000-8000-000000000066", code: "parties.update", module: "PARTIES", description: "Update customers and suppliers" },
+      { id: "00000000-0000-4000-8000-000000000067", code: "pricing.manage", module: "PRICING", description: "Manage price lists and tiered customer pricing" }
     );
 
     this.userRoles.push({
@@ -724,7 +881,318 @@ class EnterpriseDataStore {
       updatedAt: new Date("2026-01-15T10:05:00.000Z"),
     });
 
-    // 14. Initial Audit Logs
+    // 14. Product Units (V2)
+    this.productUnits.push(
+      {
+        id: "00000000-0000-4000-8000-000000000101",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        name: "Piece",
+        code: "PCS",
+        symbol: "pc",
+        allowDecimals: false,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000102",
+        organizationId: defaultOrg.id,
+        businessId: bizList[1].id,
+        name: "Kilogram",
+        code: "KG",
+        symbol: "kg",
+        allowDecimals: true,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000103",
+        organizationId: defaultOrg.id,
+        businessId: bizList[1].id,
+        name: "50kg Sack",
+        code: "BAG50",
+        symbol: "bag",
+        allowDecimals: false,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 15. Product Categories (V2)
+    this.productCategories.push(
+      {
+        id: "00000000-0000-4000-8000-000000000201",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        parentId: null,
+        name: "Smartphones",
+        slug: "smartphones",
+        code: "CAT-MPHONE",
+        description: "Flagship and mid-range mobile handsets",
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000202",
+        organizationId: defaultOrg.id,
+        businessId: bizList[1].id,
+        parentId: null,
+        name: "Aromatic & Fine Rice",
+        slug: "fine-rice",
+        code: "CAT-RICE",
+        description: "Premium processed grains and aromatic rice",
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 16. Brands (V2)
+    this.brands.push(
+      {
+        id: "00000000-0000-4000-8000-000000000301",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        name: "Samsung",
+        code: "BRD-SAMS",
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000302",
+        organizationId: defaultOrg.id,
+        businessId: bizList[1].id,
+        name: "SIYAM Agro Gold",
+        code: "BRD-SAG",
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 17. Products (V2)
+    this.products.push(
+      {
+        id: "00000000-0000-4000-8000-000000000401",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        categoryId: "00000000-0000-4000-8000-000000000201",
+        brandId: "00000000-0000-4000-8000-000000000301",
+        primaryUnitId: "00000000-0000-4000-8000-000000000101",
+        name: "Samsung Galaxy S24 Ultra 256GB",
+        sku: "SKU-SAMS-S24U",
+        barcode: "8806091234567",
+        productType: "GOODS",
+        description: "Flagship AI-powered titanium smartphone",
+        standardCost: 110000,
+        standardPrice: 125000,
+        defaultTaxRateId: "00000000-0000-4000-8000-000000000061",
+        incomeAccountId: "00000000-0000-4000-8000-000000004100",
+        expenseAccountId: "00000000-0000-4000-8000-000000005100",
+        hasVariants: true,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000402",
+        organizationId: defaultOrg.id,
+        businessId: bizList[1].id,
+        categoryId: "00000000-0000-4000-8000-000000000202",
+        brandId: "00000000-0000-4000-8000-000000000302",
+        primaryUnitId: "00000000-0000-4000-8000-000000000103",
+        name: "Premium Miniket Aromatic Rice 50kg Sack",
+        sku: "SKU-AGRO-RICE-50",
+        barcode: "8931234567890",
+        productType: "FINISHED_GOOD",
+        description: "Sorted and polished premium grade miniket rice",
+        standardCost: 3150,
+        standardPrice: 3500,
+        defaultTaxRateId: "00000000-0000-4000-8000-000000000062",
+        incomeAccountId: "00000000-0000-4000-8000-000000004100",
+        expenseAccountId: "00000000-0000-4000-8000-000000005100",
+        hasVariants: false,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 18. Product Variants (V2)
+    this.productVariants.push(
+      {
+        id: "00000000-0000-4000-8000-000000000451",
+        productId: "00000000-0000-4000-8000-000000000401",
+        sku: "SKU-SAMS-S24U-TGRY",
+        barcode: "8806091234568",
+        variantName: "Titanium Gray - 12GB/256GB",
+        attributesJson: { color: "Titanium Gray", storage: "256GB", ram: "12GB" },
+        costOverride: 110000,
+        priceOverride: 125000,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000452",
+        productId: "00000000-0000-4000-8000-000000000401",
+        sku: "SKU-SAMS-S24U-TBLK",
+        barcode: "8806091234569",
+        variantName: "Titanium Black - 12GB/256GB",
+        attributesJson: { color: "Titanium Black", storage: "256GB", ram: "12GB" },
+        costOverride: 110000,
+        priceOverride: 125000,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 19. Price Lists (V2)
+    this.priceLists.push(
+      {
+        id: "00000000-0000-4000-8000-000000000501",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        name: "Retail Standard Price List",
+        currencyCode: "BDT",
+        isDefault: true,
+        validFrom: null,
+        validTo: null,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000502",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        name: "Wholesale B2B Tier 1",
+        currencyCode: "BDT",
+        isDefault: false,
+        validFrom: null,
+        validTo: null,
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    this.priceListItems.push(
+      {
+        id: "00000000-0000-4000-8000-000000000551",
+        priceListId: "00000000-0000-4000-8000-000000000501",
+        productId: "00000000-0000-4000-8000-000000000401",
+        productVariantId: null,
+        unitPrice: 125000,
+        minQuantity: 1,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000552",
+        priceListId: "00000000-0000-4000-8000-000000000502",
+        productId: "00000000-0000-4000-8000-000000000401",
+        productVariantId: null,
+        unitPrice: 118000,
+        minQuantity: 5,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 20. Customers (V2)
+    this.customers.push(
+      {
+        id: "00000000-0000-4000-8000-000000000601",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        customerType: "CORPORATE",
+        code: "CUST-0001",
+        name: "Rahim Telecom & Electronics",
+        companyName: "Rahim Brothers Ltd",
+        phone: "+8801711000001",
+        email: "rahim@telecom.bd",
+        taxId: "BIN-99281726",
+        creditLimit: 500000,
+        creditDays: 30,
+        defaultPriceListId: "00000000-0000-4000-8000-000000000502",
+        arAccountId: "00000000-0000-4000-8000-000000001200",
+        billingAddress: { city: "Dhaka", address: "Motijheel C/A" },
+        shippingAddress: { city: "Dhaka", address: "Elephant Road Showroom" },
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000602",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        customerType: "INDIVIDUAL",
+        code: "CUST-0002",
+        name: "Md. Tanvir Hossain",
+        companyName: null,
+        phone: "+8801819000002",
+        email: "tanvir.h@gmail.com",
+        taxId: null,
+        creditLimit: 0,
+        creditDays: 0,
+        defaultPriceListId: "00000000-0000-4000-8000-000000000501",
+        arAccountId: "00000000-0000-4000-8000-000000001200",
+        billingAddress: { city: "Dhaka", address: "Dhanmondi R/A" },
+        shippingAddress: { city: "Dhaka", address: "Dhanmondi R/A" },
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 21. Suppliers (V2)
+    this.suppliers.push(
+      {
+        id: "00000000-0000-4000-8000-000000000701",
+        organizationId: defaultOrg.id,
+        businessId: bizList[0].id,
+        supplierType: "VENDOR",
+        code: "SUPP-0001",
+        name: "Apex Mobile Global Distribution Ltd",
+        contactPerson: "Kazi Farhad",
+        phone: "+8801712000010",
+        email: "supply@apexmobile.com",
+        taxId: "TIN-88271625",
+        paymentTermsDays: 30,
+        apAccountId: "00000000-0000-4000-8000-000000002100",
+        address: { city: "Dhaka", address: "Gulshan-1" },
+        bankDetails: { bank: "Standard Chartered", account: "01-928374-01" },
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000702",
+        organizationId: defaultOrg.id,
+        businessId: bizList[1].id,
+        supplierType: "FARMER_PRODUCER",
+        code: "SUPP-0002",
+        name: "Bogura Farmers Seed & Grain Cooperative",
+        contactPerson: "Al-Amin Talukder",
+        phone: "+8801813000020",
+        email: "info@bogurafarmers.org",
+        taxId: "TIN-77382910",
+        paymentTermsDays: 15,
+        apAccountId: "00000000-0000-4000-8000-000000002100",
+        address: { city: "Bogura", address: "Sherpur Road" },
+        bankDetails: { bank: "Islami Bank Bangladesh", account: "20501234567" },
+        isActive: true,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+      }
+    );
+
+    // 22. Initial Audit Logs
     const initialEvents = [
       {
         action: "ORGANIZATION_PROVISIONED",
@@ -1146,6 +1614,598 @@ class EnterpriseDataStore {
     };
     this.outboxEvents.push(event);
     return event;
+  }
+
+  // --- V2 Catalog & Master Data Methods ---
+
+  public createProductUnit(params: {
+    organizationId: string;
+    businessId: string;
+    name: string;
+    code: string;
+    symbol: string;
+    allowDecimals?: boolean;
+  }): ProductUnitRecord {
+    const existing = this.productUnits.find(
+      (u) => u.businessId === params.businessId && u.code.toLowerCase() === params.code.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`Unit with code '${params.code}' already exists for this business unit.`);
+    }
+    const unit: ProductUnitRecord = {
+      id: crypto.randomUUID(),
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      name: params.name,
+      code: params.code.toUpperCase(),
+      symbol: params.symbol,
+      allowDecimals: params.allowDecimals ?? false,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.productUnits.push(unit);
+    this.recordAuditLog({
+      action: "PRODUCT_UNIT_CREATED",
+      entityType: "PRODUCT_UNIT",
+      entityId: unit.id,
+      reason: `Created unit ${unit.name} (${unit.code})`,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+    });
+    return unit;
+  }
+
+  public updateProductUnit(id: string, updates: Partial<ProductUnitRecord>): ProductUnitRecord {
+    const unit = this.productUnits.find((u) => u.id === id);
+    if (!unit) {
+      throw new Error(`Unit ${id} not found.`);
+    }
+    Object.assign(unit, updates, { updatedAt: new Date() });
+    this.recordAuditLog({
+      action: "PRODUCT_UNIT_UPDATED",
+      entityType: "PRODUCT_UNIT",
+      entityId: unit.id,
+      reason: `Updated unit ${unit.name}`,
+      organizationId: unit.organizationId,
+      businessId: unit.businessId,
+    });
+    return unit;
+  }
+
+  public createProductCategory(params: {
+    organizationId: string;
+    businessId: string;
+    parentId?: string | null;
+    name: string;
+    slug?: string;
+    code: string;
+    description?: string | null;
+  }): ProductCategoryRecord {
+    const existing = this.productCategories.find(
+      (c) => c.businessId === params.businessId && c.code.toLowerCase() === params.code.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`Category with code '${params.code}' already exists for this business unit.`);
+    }
+    const category: ProductCategoryRecord = {
+      id: crypto.randomUUID(),
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      parentId: params.parentId ?? null,
+      name: params.name,
+      slug: params.slug || params.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+      code: params.code.toUpperCase(),
+      description: params.description ?? null,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.productCategories.push(category);
+    this.recordAuditLog({
+      action: "PRODUCT_CATEGORY_CREATED",
+      entityType: "PRODUCT_CATEGORY",
+      entityId: category.id,
+      reason: `Created category ${category.name} (${category.code})`,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+    });
+    return category;
+  }
+
+  public updateProductCategory(id: string, updates: Partial<ProductCategoryRecord>): ProductCategoryRecord {
+    const category = this.productCategories.find((c) => c.id === id);
+    if (!category) {
+      throw new Error(`Category ${id} not found.`);
+    }
+    Object.assign(category, updates, { updatedAt: new Date() });
+    this.recordAuditLog({
+      action: "PRODUCT_CATEGORY_UPDATED",
+      entityType: "PRODUCT_CATEGORY",
+      entityId: category.id,
+      reason: `Updated category ${category.name}`,
+      organizationId: category.organizationId,
+      businessId: category.businessId,
+    });
+    return category;
+  }
+
+  public createBrand(params: {
+    organizationId: string;
+    businessId: string;
+    name: string;
+    code: string;
+  }): BrandRecord {
+    const existing = this.brands.find(
+      (b) => b.businessId === params.businessId && b.code.toLowerCase() === params.code.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`Brand with code '${params.code}' already exists for this business unit.`);
+    }
+    const brand: BrandRecord = {
+      id: crypto.randomUUID(),
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      name: params.name,
+      code: params.code.toUpperCase(),
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.brands.push(brand);
+    this.recordAuditLog({
+      action: "BRAND_CREATED",
+      entityType: "BRAND",
+      entityId: brand.id,
+      reason: `Created brand ${brand.name} (${brand.code})`,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+    });
+    return brand;
+  }
+
+  public updateBrand(id: string, updates: Partial<BrandRecord>): BrandRecord {
+    const brand = this.brands.find((b) => b.id === id);
+    if (!brand) {
+      throw new Error(`Brand ${id} not found.`);
+    }
+    Object.assign(brand, updates, { updatedAt: new Date() });
+    this.recordAuditLog({
+      action: "BRAND_UPDATED",
+      entityType: "BRAND",
+      entityId: brand.id,
+      reason: `Updated brand ${brand.name}`,
+      organizationId: brand.organizationId,
+      businessId: brand.businessId,
+    });
+    return brand;
+  }
+
+  public createProduct(params: {
+    organizationId: string;
+    businessId: string;
+    categoryId?: string | null;
+    brandId?: string | null;
+    primaryUnitId: string;
+    name: string;
+    sku: string;
+    barcode?: string | null;
+    productType?: "GOODS" | "SERVICE" | "RAW_MATERIAL" | "FINISHED_GOOD";
+    description?: string | null;
+    standardCost?: number;
+    standardPrice?: number;
+    defaultTaxRateId?: string | null;
+    incomeAccountId?: string | null;
+    expenseAccountId?: string | null;
+    hasVariants?: boolean;
+  }): ProductRecord {
+    const cost = params.standardCost ?? 0;
+    const price = params.standardPrice ?? 0;
+    if (cost < 0 || price < 0) {
+      throw new Error("Product standardCost and standardPrice must be non-negative.");
+    }
+
+    const existing = this.products.find(
+      (p) => p.businessId === params.businessId && p.sku.toLowerCase() === params.sku.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`SKU_ALREADY_EXISTS: Product with SKU '${params.sku}' already exists in this business unit.`);
+    }
+
+    const product: ProductRecord = {
+      id: crypto.randomUUID(),
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      categoryId: params.categoryId ?? null,
+      brandId: params.brandId ?? null,
+      primaryUnitId: params.primaryUnitId,
+      name: params.name,
+      sku: params.sku,
+      barcode: params.barcode ?? null,
+      productType: params.productType ?? "GOODS",
+      description: params.description ?? null,
+      standardCost: cost,
+      standardPrice: price,
+      defaultTaxRateId: params.defaultTaxRateId ?? null,
+      incomeAccountId: params.incomeAccountId ?? null,
+      expenseAccountId: params.expenseAccountId ?? null,
+      hasVariants: params.hasVariants ?? false,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.products.push(product);
+
+    this.recordAuditLog({
+      action: "PRODUCT_CREATED",
+      entityType: "PRODUCT",
+      entityId: product.id,
+      reason: `Created product ${product.name} [SKU: ${product.sku}]`,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+    });
+    return product;
+  }
+
+  public updateProduct(id: string, updates: Partial<ProductRecord>): ProductRecord {
+    const product = this.products.find((p) => p.id === id);
+    if (!product) {
+      throw new Error(`Product ${id} not found.`);
+    }
+
+    if (updates.sku && updates.sku !== product.sku) {
+      const conflict = this.products.find(
+        (p) => p.businessId === product.businessId && p.sku.toLowerCase() === updates.sku!.toLowerCase() && p.id !== id
+      );
+      if (conflict) {
+        throw new Error(`SKU_ALREADY_EXISTS: Product with SKU '${updates.sku}' already exists in this business unit.`);
+      }
+    }
+
+    if (updates.standardCost !== undefined && updates.standardCost < 0) {
+      throw new Error("Product standardCost must be non-negative.");
+    }
+    if (updates.standardPrice !== undefined && updates.standardPrice < 0) {
+      throw new Error("Product standardPrice must be non-negative.");
+    }
+
+    Object.assign(product, updates, { updatedAt: new Date() });
+
+    this.recordAuditLog({
+      action: "PRODUCT_UPDATED",
+      entityType: "PRODUCT",
+      entityId: product.id,
+      reason: `Updated product ${product.name} [SKU: ${product.sku}]`,
+      organizationId: product.organizationId,
+      businessId: product.businessId,
+    });
+    return product;
+  }
+
+  public createProductVariant(productId: string, params: {
+    sku: string;
+    barcode?: string | null;
+    variantName: string;
+    attributesJson?: Record<string, unknown>;
+    costOverride?: number | null;
+    priceOverride?: number | null;
+  }): ProductVariantRecord {
+    const product = this.products.find((p) => p.id === productId);
+    if (!product) {
+      throw new Error(`Product ${productId} not found.`);
+    }
+
+    const conflict = this.productVariants.find(
+      (v) => v.productId === productId && v.sku.toLowerCase() === params.sku.toLowerCase()
+    );
+    if (conflict) {
+      throw new Error(`Variant with SKU '${params.sku}' already exists for this product.`);
+    }
+
+    const variant: ProductVariantRecord = {
+      id: crypto.randomUUID(),
+      productId,
+      sku: params.sku,
+      barcode: params.barcode ?? null,
+      variantName: params.variantName,
+      attributesJson: params.attributesJson ?? {},
+      costOverride: params.costOverride ?? null,
+      priceOverride: params.priceOverride ?? null,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.productVariants.push(variant);
+
+    product.hasVariants = true;
+    product.updatedAt = new Date();
+
+    this.recordAuditLog({
+      action: "PRODUCT_VARIANT_CREATED",
+      entityType: "PRODUCT_VARIANT",
+      entityId: variant.id,
+      reason: `Added variant ${variant.variantName} [SKU: ${variant.sku}] to product ${product.name}`,
+      organizationId: product.organizationId,
+      businessId: product.businessId,
+    });
+    return variant;
+  }
+
+  public createPriceList(params: {
+    organizationId: string;
+    businessId: string;
+    name: string;
+    currencyCode?: string;
+    isDefault?: boolean;
+    validFrom?: Date | null;
+    validTo?: Date | null;
+  }): PriceListRecord {
+    if (params.isDefault) {
+      for (const pl of this.priceLists) {
+        if (pl.businessId === params.businessId) {
+          pl.isDefault = false;
+        }
+      }
+    }
+    const priceList: PriceListRecord = {
+      id: crypto.randomUUID(),
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      name: params.name,
+      currencyCode: params.currencyCode || "BDT",
+      isDefault: params.isDefault ?? false,
+      validFrom: params.validFrom ?? null,
+      validTo: params.validTo ?? null,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.priceLists.push(priceList);
+
+    this.recordAuditLog({
+      action: "PRICE_LIST_CREATED",
+      entityType: "PRICE_LIST",
+      entityId: priceList.id,
+      reason: `Created price list ${priceList.name}`,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+    });
+    return priceList;
+  }
+
+  public updatePriceList(id: string, updates: Partial<PriceListRecord>): PriceListRecord {
+    const priceList = this.priceLists.find((pl) => pl.id === id);
+    if (!priceList) {
+      throw new Error(`Price list ${id} not found.`);
+    }
+    if (updates.isDefault) {
+      for (const pl of this.priceLists) {
+        if (pl.businessId === priceList.businessId && pl.id !== id) {
+          pl.isDefault = false;
+        }
+      }
+    }
+    Object.assign(priceList, updates, { updatedAt: new Date() });
+    this.recordAuditLog({
+      action: "PRICE_LIST_UPDATED",
+      entityType: "PRICE_LIST",
+      entityId: priceList.id,
+      reason: `Updated price list ${priceList.name}`,
+      organizationId: priceList.organizationId,
+      businessId: priceList.businessId,
+    });
+    return priceList;
+  }
+
+  public setPriceListItems(
+    priceListId: string,
+    items: Array<{
+      productId: string;
+      productVariantId?: string | null;
+      unitPrice: number;
+      minQuantity?: number;
+    }>
+  ): PriceListItemRecord[] {
+    const priceList = this.priceLists.find((pl) => pl.id === priceListId);
+    if (!priceList) {
+      throw new Error(`Price list ${priceListId} not found.`);
+    }
+
+    // Remove existing items
+    this.priceListItems = this.priceListItems.filter((item) => item.priceListId !== priceListId);
+
+    const created: PriceListItemRecord[] = [];
+    for (const it of items) {
+      if (it.unitPrice < 0) {
+        throw new Error("Unit price must be non-negative.");
+      }
+      const minQty = it.minQuantity ?? 1;
+      if (minQty <= 0) {
+        throw new Error("Minimum quantity must be greater than 0.");
+      }
+      const itemRecord: PriceListItemRecord = {
+        id: crypto.randomUUID(),
+        priceListId,
+        productId: it.productId,
+        productVariantId: it.productVariantId ?? null,
+        unitPrice: it.unitPrice,
+        minQuantity: minQty,
+        createdAt: new Date(),
+      };
+      this.priceListItems.push(itemRecord);
+      created.push(itemRecord);
+    }
+
+    this.recordAuditLog({
+      action: "PRICE_LIST_ITEMS_UPDATED",
+      entityType: "PRICE_LIST",
+      entityId: priceListId,
+      reason: `Updated ${created.length} price list item(s) for ${priceList.name}`,
+      organizationId: priceList.organizationId,
+      businessId: priceList.businessId,
+    });
+    return created;
+  }
+
+  public createCustomer(params: {
+    organizationId: string;
+    businessId: string;
+    customerType?: "INDIVIDUAL" | "CORPORATE" | "DEALER";
+    code?: string;
+    name: string;
+    companyName?: string | null;
+    email?: string | null;
+    phone: string;
+    taxId?: string | null;
+    creditLimit?: number;
+    creditDays?: number;
+    defaultPriceListId?: string | null;
+    arAccountId?: string | null;
+    billingAddress?: any;
+    shippingAddress?: any;
+  }): CustomerRecord {
+    const code = params.code || this.allocateDocumentNumber(params.businessId, "CUSTOMER");
+    const existing = this.customers.find(
+      (c) => c.businessId === params.businessId && c.code.toLowerCase() === code.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`Customer with code '${code}' already exists for this business unit.`);
+    }
+    const creditLimit = params.creditLimit ?? 0;
+    const creditDays = params.creditDays ?? 0;
+    if (creditLimit < 0 || creditDays < 0) {
+      throw new Error("Customer credit limit and credit days must be non-negative.");
+    }
+
+    const customer: CustomerRecord = {
+      id: crypto.randomUUID(),
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      customerType: params.customerType ?? "INDIVIDUAL",
+      code,
+      name: params.name,
+      companyName: params.companyName ?? null,
+      email: params.email ?? null,
+      phone: params.phone,
+      taxId: params.taxId ?? null,
+      creditLimit,
+      creditDays,
+      defaultPriceListId: params.defaultPriceListId ?? null,
+      arAccountId: params.arAccountId ?? null,
+      billingAddress: params.billingAddress ?? null,
+      shippingAddress: params.shippingAddress ?? null,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.customers.push(customer);
+
+    this.recordAuditLog({
+      action: "CUSTOMER_CREATED",
+      entityType: "CUSTOMER",
+      entityId: customer.id,
+      reason: `Created customer ${customer.name} [Code: ${customer.code}]`,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+    });
+    return customer;
+  }
+
+  public updateCustomer(id: string, updates: Partial<CustomerRecord>): CustomerRecord {
+    const customer = this.customers.find((c) => c.id === id);
+    if (!customer) {
+      throw new Error(`Customer ${id} not found.`);
+    }
+    if (updates.creditLimit !== undefined && updates.creditLimit < 0) {
+      throw new Error("Customer credit limit must be non-negative.");
+    }
+    if (updates.creditDays !== undefined && updates.creditDays < 0) {
+      throw new Error("Customer credit days must be non-negative.");
+    }
+    Object.assign(customer, updates, { updatedAt: new Date() });
+
+    this.recordAuditLog({
+      action: "CUSTOMER_UPDATED",
+      entityType: "CUSTOMER",
+      entityId: customer.id,
+      reason: `Updated customer ${customer.name} [Code: ${customer.code}]`,
+      organizationId: customer.organizationId,
+      businessId: customer.businessId,
+    });
+    return customer;
+  }
+
+  public createSupplier(params: {
+    organizationId: string;
+    businessId: string;
+    supplierType?: "VENDOR" | "FARMER_PRODUCER" | "MANUFACTURER" | "SERVICE_PROVIDER";
+    code?: string;
+    name: string;
+    contactPerson?: string | null;
+    email?: string | null;
+    phone: string;
+    taxId?: string | null;
+    paymentTermsDays?: number;
+    apAccountId?: string | null;
+    address?: any;
+    bankDetails?: any;
+  }): SupplierRecord {
+    const code = params.code || this.allocateDocumentNumber(params.businessId, "SUPPLIER");
+    const existing = this.suppliers.find(
+      (s) => s.businessId === params.businessId && s.code.toLowerCase() === code.toLowerCase()
+    );
+    if (existing) {
+      throw new Error(`Supplier with code '${code}' already exists for this business unit.`);
+    }
+
+    const supplier: SupplierRecord = {
+      id: crypto.randomUUID(),
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+      supplierType: params.supplierType ?? "VENDOR",
+      code,
+      name: params.name,
+      contactPerson: params.contactPerson ?? null,
+      email: params.email ?? null,
+      phone: params.phone,
+      taxId: params.taxId ?? null,
+      paymentTermsDays: params.paymentTermsDays ?? 0,
+      apAccountId: params.apAccountId ?? null,
+      address: params.address ?? null,
+      bankDetails: params.bankDetails ?? null,
+      isActive: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    this.suppliers.push(supplier);
+
+    this.recordAuditLog({
+      action: "SUPPLIER_CREATED",
+      entityType: "SUPPLIER",
+      entityId: supplier.id,
+      reason: `Created supplier ${supplier.name} [Code: ${supplier.code}]`,
+      organizationId: params.organizationId,
+      businessId: params.businessId,
+    });
+    return supplier;
+  }
+
+  public updateSupplier(id: string, updates: Partial<SupplierRecord>): SupplierRecord {
+    const supplier = this.suppliers.find((s) => s.id === id);
+    if (!supplier) {
+      throw new Error(`Supplier ${id} not found.`);
+    }
+    Object.assign(supplier, updates, { updatedAt: new Date() });
+
+    this.recordAuditLog({
+      action: "SUPPLIER_UPDATED",
+      entityType: "SUPPLIER",
+      entityId: supplier.id,
+      reason: `Updated supplier ${supplier.name} [Code: ${supplier.code}]`,
+      organizationId: supplier.organizationId,
+      businessId: supplier.businessId,
+    });
+    return supplier;
   }
 
   public dispatchOutboxEvents(): number {

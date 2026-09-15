@@ -8,3 +8,5 @@ export * from "./documents";
 export * from "./audit";
 export * from "./approvals";
 export * from "./system";
+export * from "./catalog";
+export * from "./parties";

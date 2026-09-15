@@ -22,6 +22,13 @@
       "when": 1789377452065,
       "tag": "0002_flawless_zodiak",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1789401216727,
+      "tag": "0003_rapid_molecule_man",
+      "breakpoints": true
     }
   ]
 }

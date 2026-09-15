@@ -11,6 +11,9 @@ import accountingRouter from "./accounting";
 import auditRouter from "./audit";
 import approvalsRouter from "./approvals";
 import systemRouter from "./system";
+import catalogRouter from "./catalog";
+import pricingRouter from "./pricing";
+import partiesRouter from "./parties";
 
 const router: IRouter = Router();
 
@@ -26,5 +29,8 @@ router.use(accountingRouter);
 router.use(auditRouter);
 router.use(approvalsRouter);
 router.use(systemRouter);
+router.use(catalogRouter);
+router.use(pricingRouter);
+router.use(partiesRouter);
 
 export default router;
