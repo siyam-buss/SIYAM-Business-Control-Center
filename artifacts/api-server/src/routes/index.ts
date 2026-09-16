@@ -15,6 +15,15 @@ import catalogRouter from "./catalog";
 import pricingRouter from "./pricing";
 import partiesRouter from "./parties";
 import salesRouter from "./sales";
+import purchasesRouter from "./purchases";
+import goodsReceiptsRouter from "./goodsReceipts";
+import purchaseInvoicesRouter from "./purchaseInvoices";
+import purchasePaymentsRouter from "./purchasePayments";
+import purchaseReturnsRouter from "./purchaseReturns";
+import stockRouter from "./stock";
+import transfersRouter from "./transfers";
+import adjustmentsRouter from "./adjustments";
+import openingStockRouter from "./openingStock";
 
 const router: IRouter = Router();
 
@@ -34,5 +43,14 @@ router.use(catalogRouter);
 router.use(pricingRouter);
 router.use(partiesRouter);
 router.use(salesRouter);
+router.use(purchasesRouter);
+router.use(goodsReceiptsRouter);
+router.use(purchaseInvoicesRouter);
+router.use(purchasePaymentsRouter);
+router.use(purchaseReturnsRouter);
+router.use(stockRouter);
+router.use(transfersRouter);
+router.use(adjustmentsRouter);
+router.use(openingStockRouter);
 
 export default router;

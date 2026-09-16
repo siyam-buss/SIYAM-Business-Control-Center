@@ -18,6 +18,7 @@ async function runTest() {
     "0002_flawless_zodiak.sql",
     "0003_rapid_molecule_man.sql",
     "0004_brainy_patriot.sql",
+    "0005_faithful_colossus.sql",
   ];
 
   for (const migFile of migrations) {
@@ -45,8 +46,37 @@ async function runTest() {
     WHERE table_schema = 'public' 
     ORDER BY table_name;
   `);
+  const actualTables = new Set(tablesRes.rows.map((r) => r.table_name));
   console.log(`\n[Schema Verification] ${tablesRes.rows.length} PostgreSQL tables verified:`);
   console.log(tablesRes.rows.map((r) => `  - ${r.table_name}`).join("\n"));
+
+  const requiredV4Tables = [
+    "purchase_orders",
+    "purchase_order_items",
+    "goods_receipts",
+    "goods_receipt_items",
+    "purchase_invoices",
+    "purchase_invoice_items",
+    "purchase_payments",
+    "purchase_returns",
+    "purchase_return_items",
+    "stock_movements",
+    "stock_batches",
+    "stock_transfers",
+    "stock_transfer_items",
+    "stock_adjustments",
+    "stock_adjustment_items",
+  ];
+
+  console.log("\n================================================================================");
+  console.log("VERIFYING REQUIRED 15 V4 TABLES");
+  console.log("================================================================================");
+  for (const tbl of requiredV4Tables) {
+    if (!actualTables.has(tbl)) {
+      throw new Error(`CRITICAL: Required V4 table "${tbl}" was NOT found in database!`);
+    }
+    console.log(`[PASS] V4 Table verified: ${tbl}`);
+  }
 
   console.log("\n================================================================================");
   console.log("STEP 2: SEEDING DATABASE & VERIFYING MIGRATIONS ON SEEDED DATABASE");

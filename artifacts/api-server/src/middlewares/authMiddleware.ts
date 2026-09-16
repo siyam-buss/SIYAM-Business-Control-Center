@@ -171,6 +171,17 @@ export function enforceScope(scopeType: "organization" | "business" | "branch" |
       }
     }
 
+    if (scopeType === "warehouse") {
+      const targetWarehouse = req.body.warehouseId || req.query.warehouseId || req.params.warehouseId;
+      if (session.warehouseId && targetWarehouse && targetWarehouse !== session.warehouseId) {
+        res.status(403).json({
+          error: "Forbidden: Principal does not have access to target warehouse.",
+          code: "WAREHOUSE_SCOPE_DENIED",
+        });
+        return;
+      }
+    }
+
     next();
   };
 }

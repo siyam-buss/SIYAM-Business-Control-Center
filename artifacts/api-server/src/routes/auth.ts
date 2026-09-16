@@ -25,10 +25,17 @@ router.post(["/login", "/auth/login"], (req, res, next) => {
         ? ["*"]
         : store.permissions.map((p) => p.code));
 
+    let userId = store.user.id;
+    let displayName = store.user.displayName;
+    if (userEmail && userEmail !== store.user.email) {
+      userId = `user-${Buffer.from(userEmail).toString("hex").slice(0, 16)}`;
+      displayName = userEmail.split("@")[0].replace(".", " ").toUpperCase();
+    }
+
     const session = store.createSession({
-      userId: store.user.id,
+      userId,
       userEmail,
-      userDisplayName: store.user.displayName,
+      userDisplayName: displayName,
       roleId: role.id,
       roleName: role.name,
       organizationId: userOrgId,

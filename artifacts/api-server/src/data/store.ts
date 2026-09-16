@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { v4Manager } from "./v4Manager";
 
 export interface UserContext {
   id: string;
@@ -518,6 +519,25 @@ class EnterpriseDataStore {
   public salesReturns: SalesReturnRecord[] = [];
   public salesReturnItems: SalesReturnItemRecord[] = [];
 
+  // V4 Purchases & Inventory Collections (backed by v4Manager)
+  public get purchaseOrders() { return v4Manager.purchaseOrders; }
+  public get purchaseOrderItems() { return v4Manager.purchaseOrderItems; }
+  public get goodsReceipts() { return v4Manager.goodsReceipts; }
+  public get goodsReceiptItems() { return v4Manager.goodsReceiptItems; }
+  public get purchaseInvoices() { return v4Manager.purchaseInvoices; }
+  public get purchaseInvoiceItems() { return v4Manager.purchaseInvoiceItems; }
+  public get purchasePayments() { return v4Manager.purchasePayments; }
+  public get purchaseReturns() { return v4Manager.purchaseReturns; }
+  public get purchaseReturnItems() { return v4Manager.purchaseReturnItems; }
+  public get stockBatches() { return v4Manager.stockBatches; }
+  public get stockMovements() { return v4Manager.stockMovements; }
+  public get stockBalances() { return v4Manager.stockBalances; }
+  public get stockTransfers() { return v4Manager.stockTransfers; }
+  public get stockTransferItems() { return v4Manager.stockTransferItems; }
+  public get stockAdjustments() { return v4Manager.stockAdjustments; }
+  public get stockAdjustmentItems() { return v4Manager.stockAdjustmentItems; }
+  public get v4() { return v4Manager; }
+
   constructor() {
     this.user = {
       id: "00000000-0000-4000-8000-000000000099",
@@ -726,7 +746,16 @@ class EnterpriseDataStore {
       { id: "00000000-0000-4000-8000-000000000064", code: "parties.view", module: "PARTIES", description: "View customers and suppliers" },
       { id: "00000000-0000-4000-8000-000000000065", code: "parties.create", module: "PARTIES", description: "Create customers and suppliers" },
       { id: "00000000-0000-4000-8000-000000000066", code: "parties.update", module: "PARTIES", description: "Update customers and suppliers" },
-      { id: "00000000-0000-4000-8000-000000000067", code: "pricing.manage", module: "PRICING", description: "Manage price lists and tiered customer pricing" }
+      { id: "00000000-0000-4000-8000-000000000067", code: "pricing.manage", module: "PRICING", description: "Manage price lists and tiered customer pricing" },
+      { id: "00000000-0000-4000-8000-000000000071", code: "purchases.view", module: "PURCHASES", description: "View purchase orders and vendor bills" },
+      { id: "00000000-0000-4000-8000-000000000072", code: "purchases.create", module: "PURCHASES", description: "Create purchase orders, bills, and payments" },
+      { id: "00000000-0000-4000-8000-000000000073", code: "purchases.update", module: "PURCHASES", description: "Update purchase orders and bills" },
+      { id: "00000000-0000-4000-8000-000000000074", code: "purchases.approve", module: "PURCHASES", description: "Approve purchase orders and debit notes" },
+      { id: "00000000-0000-4000-8000-000000000081", code: "inventory.view", module: "INVENTORY", description: "View stock balances and movements ledger" },
+      { id: "00000000-0000-4000-8000-000000000082", code: "inventory.receive", module: "INVENTORY", description: "Receive goods and process GRNs" },
+      { id: "00000000-0000-4000-8000-000000000083", code: "inventory.transfer", module: "INVENTORY", description: "Transfer stock between warehouses" },
+      { id: "00000000-0000-4000-8000-000000000084", code: "inventory.adjust", module: "INVENTORY", description: "Perform stock count adjustments" },
+      { id: "00000000-0000-4000-8000-000000000085", code: "inventory.adjust_approve", module: "INVENTORY", description: "Maker-checker approval for stock adjustments" }
     );
 
     this.userRoles.push({
@@ -814,13 +843,17 @@ class EnterpriseDataStore {
       { id: "00000000-0000-4000-8000-000000001120", code: "1120", name: "Sonali Bank CD A/C 01923", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001100" },
       { id: "00000000-0000-4000-8000-000000001130", code: "1130", name: "Islami Bank CD A/C 44921", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001100" },
       { id: "00000000-0000-4000-8000-000000001140", code: "1140", name: "bKash / Nagad Merchant Wallet", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001100" },
+      { id: "00000000-0000-4000-8000-000000001150", code: "1150", name: "Input VAT & Advance Tax", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
       { id: "00000000-0000-4000-8000-000000001200", code: "1200", name: "Trade Accounts Receivable", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
       { id: "00000000-0000-4000-8000-000000001300", code: "1300", name: "Merchandise Inventory", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
+      { id: "00000000-0000-4000-8000-000000001350", code: "1350", name: "Goods in Transit", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
       { id: "00000000-0000-4000-8000-000000001500", code: "1500", name: "Property, Plant & Equipment", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
 
       // 2000 LIABILITIES
       { id: "00000000-0000-4000-8000-000000002000", code: "2000", name: "Liabilities", accountType: "liability", normalBalance: "credit", parentId: null },
       { id: "00000000-0000-4000-8000-000000002100", code: "2100", name: "Accounts Payable - Trade", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
+      { id: "00000000-0000-4000-8000-000000002110", code: "2110", name: "Accounts Payable - Trade Subledger", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
+      { id: "00000000-0000-4000-8000-000000002120", code: "2120", name: "GRN Clearing / Unbilled Purchases", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
       { id: "00000000-0000-4000-8000-000000002200", code: "2200", name: "VAT & Withholding Tax Payable", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
       { id: "00000000-0000-4000-8000-000000002300", code: "2300", name: "Bank Working Capital Facility", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
 
@@ -836,7 +869,10 @@ class EnterpriseDataStore {
 
       // 5000 COST OF GOODS SOLD
       { id: "00000000-0000-4000-8000-000000005000", code: "5000", name: "Cost of Goods Sold", accountType: "expense", normalBalance: "debit", parentId: null },
+      { id: "00000000-0000-4000-8000-000000005010", code: "5010", name: "Purchase Price Variance", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000005000" },
       { id: "00000000-0000-4000-8000-000000005100", code: "5100", name: "Procurement & Raw Material Cost", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000005000" },
+      { id: "00000000-0000-4000-8000-000000005110", code: "5110", name: "Inventory Shrinkage & Spoilage Loss", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000005000" },
+      { id: "00000000-0000-4000-8000-000000005120", code: "5120", name: "Inventory Adjustment Gain", accountType: "expense", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000005000" },
       { id: "00000000-0000-4000-8000-000000005200", code: "5200", name: "Direct Labor & Packaging", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000005000" },
 
       // 6000 EXPENSES
@@ -2483,6 +2519,21 @@ class EnterpriseDataStore {
         throw new Error(`Product ${product.name} does not belong to business ${params.businessId}.`);
       }
 
+      // Check stock availability in warehouse if product has inventory movements tracked in V4
+      const hasInventoryHistory = v4Manager.stockMovements.some(
+        (m) => m.warehouseId === params.warehouseId && m.productId === product.id
+      );
+      if (hasInventoryHistory) {
+        const stockBal = v4Manager.getStockBalance(params.warehouseId, product.id);
+        if (stockBal.quantityOnHand < itemInput.quantity) {
+          throw new Error(
+            `INSUFFICIENT_STOCK: Available stock for "${product.name}" in warehouse is ${stockBal.quantityOnHand.toFixed(
+              2
+            )}, requested ${itemInput.quantity.toFixed(2)}.`
+          );
+        }
+      }
+
       const unitPrice = itemInput.unitPrice !== undefined ? itemInput.unitPrice : product.standardPrice;
       if (unitPrice < 0) {
         throw new Error("Item unit price cannot be negative.");
@@ -2918,38 +2969,77 @@ class EnterpriseDataStore {
 
     invoice.journalEntryId = salesJournal.id;
 
-    // GL Double Entry 2: Perpetual COGS Recognition (Debit COGS 5000, Credit Merchandise Inventory 1300)
-    if (invoice.totalCogsAmount > 0) {
+    // GL Double Entry 2: Perpetual COGS Recognition & Stock Movement (V4 Stock Ledger Integration)
+    let dynamicCogsTotal = 0;
+    const stockMovementsCreated: any[] = [];
+
+    for (const item of items) {
+      const stockBal = v4Manager.getStockBalance(invoice.warehouseId, item.productId);
+      const effectiveUnitCost = stockBal.quantityOnHand > 0 ? stockBal.movingAverageCost : (item.unitCost || 0);
+      const lineCogs = Number((item.quantity * effectiveUnitCost).toFixed(4));
+      item.unitCost = effectiveUnitCost;
+      item.lineCogs = lineCogs;
+      dynamicCogsTotal += lineCogs;
+
+      // Deduct stock balance and record immutable stock movement (SALES_DISPATCH)
+      if (stockBal.quantityOnHand >= item.quantity) {
+        const { movement } = v4Manager.deductStock({
+          organizationId: invoice.organizationId,
+          businessId: invoice.businessId,
+          branchId: invoice.branchId,
+          warehouseId: invoice.warehouseId,
+          productId: item.productId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+          movementType: "SALES_DISPATCH",
+          sourceDocumentType: "SALES_INVOICE",
+          sourceDocumentId: invoice.id,
+          sourceDocumentNumber: invoice.invoiceNumber,
+          createdBy: params.actorId,
+          notes: `Sales dispatch for ${invoice.invoiceNumber}`,
+        });
+        stockMovementsCreated.push(movement);
+      }
+    }
+
+    const effectiveTotalCogs = dynamicCogsTotal > 0 ? Number(dynamicCogsTotal.toFixed(4)) : invoice.totalCogsAmount;
+    invoice.totalCogsAmount = effectiveTotalCogs;
+
+    if (effectiveTotalCogs > 0) {
       const cogsAccount = this.resolveAccount(invoice.businessId, items[0].cogsAccountId, "5000");
       const inventoryAccount = this.resolveAccount(invoice.businessId, null, "1300");
 
       const cogsJournal = this.postJournalEntry({
-          organizationId: invoice.organizationId,
-          businessId: invoice.businessId,
-          branchId: invoice.branchId,
-          entryDate: invoice.invoiceDate,
-          periodId: invoice.periodId,
-          description: `Perpetual Inventory COGS recognition for ${invoice.invoiceNumber}`,
-          currency: invoice.currency,
-          lines: [
-            {
-              accountId: cogsAccount.id,
-              debit: invoice.totalCogsAmount,
-              credit: 0,
-              description: `COGS for ${invoice.invoiceNumber}`,
-            },
-            {
-              accountId: inventoryAccount.id,
-              debit: 0,
-              credit: invoice.totalCogsAmount,
-              description: `Inventory reduction for ${invoice.invoiceNumber}`,
-            },
-          ],
-          actorId: params.actorId,
-          actorName: params.actorName,
-        });
-        invoice.cogsJournalEntryId = cogsJournal.id;
+        organizationId: invoice.organizationId,
+        businessId: invoice.businessId,
+        branchId: invoice.branchId,
+        entryDate: invoice.invoiceDate,
+        periodId: invoice.periodId,
+        description: `Perpetual Inventory COGS recognition for ${invoice.invoiceNumber}`,
+        currency: invoice.currency,
+        lines: [
+          {
+            accountId: cogsAccount.id,
+            debit: effectiveTotalCogs,
+            credit: 0,
+            description: `COGS for ${invoice.invoiceNumber}`,
+          },
+          {
+            accountId: inventoryAccount.id,
+            debit: 0,
+            credit: effectiveTotalCogs,
+            description: `Inventory reduction for ${invoice.invoiceNumber}`,
+          },
+        ],
+        actorId: params.actorId,
+        actorName: params.actorName,
+      });
+      invoice.cogsJournalEntryId = cogsJournal.id;
+
+      for (const m of stockMovementsCreated) {
+        m.journalEntryId = cogsJournal.id;
       }
+    }
 
     // If POS ticket or Cash Sale, automatically record sales receipt payment
     if (invoice.invoiceType === "POS_TICKET" || invoice.invoiceType === "CASH_SALE") {
@@ -3291,6 +3381,28 @@ class EnterpriseDataStore {
     returnRecord.items = returnItemRecords;
     this.salesReturns.push(returnRecord);
     this.salesReturnItems.push(...returnItemRecords);
+
+    // V4 Stock Ledger: Restock returned items to warehouse inventory
+    for (const it of returnItemsToProcess) {
+      if (it.restockInventory) {
+        v4Manager.receiveStock({
+          organizationId: invoice.organizationId,
+          businessId: invoice.businessId,
+          branchId: invoice.branchId,
+          warehouseId: invoice.warehouseId,
+          productId: it.productId,
+          quantity: it.quantity,
+          unitCost: it.unitCost,
+          movementType: "SALES_RETURN",
+          sourceDocumentType: "SALES_RETURN",
+          sourceDocumentId: returnRecord.id,
+          sourceDocumentNumber: returnRecord.returnNumber,
+          journalEntryId: restockJournalId,
+          createdBy: params.actorId,
+          notes: `Sales return restock for invoice ${invoice.invoiceNumber}`,
+        });
+      }
+    }
 
     // If Credit Note, offset open balance of invoice
     if (params.returnType === "CREDIT_NOTE") {

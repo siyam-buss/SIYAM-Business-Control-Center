@@ -11,3 +11,5 @@ export * from "./system";
 export * from "./catalog";
 export * from "./parties";
 export * from "./sales";
+export * from "./purchases";
+export * from "./inventory";
