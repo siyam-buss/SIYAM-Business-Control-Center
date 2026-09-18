@@ -43,6 +43,13 @@
       "when": 1789572103405,
       "tag": "0005_faithful_colossus",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789655085619,
+      "tag": "0006_steep_morph",
+      "breakpoints": true
     }
   ]
 }

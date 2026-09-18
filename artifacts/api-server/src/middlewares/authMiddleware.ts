@@ -139,7 +139,7 @@ export function enforceScope(scopeType: "organization" | "business" | "branch" |
     }
 
     if (scopeType === "organization") {
-      const targetOrg = req.body.organizationId || req.query.organizationId || req.params.organizationId;
+      const targetOrg = req.body?.organizationId || req.query?.organizationId || req.params?.organizationId;
       if (targetOrg && targetOrg !== session.organizationId) {
         res.status(403).json({
           error: "Forbidden: Principal does not have access to target organization.",
@@ -150,7 +150,7 @@ export function enforceScope(scopeType: "organization" | "business" | "branch" |
     }
 
     if (scopeType === "business") {
-      const targetBiz = req.body.businessId || req.query.businessId || req.params.businessId;
+      const targetBiz = req.body?.businessId || req.query?.businessId || req.params?.businessId;
       if (session.businessId && targetBiz && targetBiz !== session.businessId) {
         res.status(403).json({
           error: "Forbidden: Principal does not have access to target business unit.",
@@ -161,7 +161,7 @@ export function enforceScope(scopeType: "organization" | "business" | "branch" |
     }
 
     if (scopeType === "branch") {
-      const targetBranch = req.body.branchId || req.query.branchId || req.params.branchId;
+      const targetBranch = req.body?.branchId || req.query?.branchId || req.params?.branchId;
       if (session.branchId && targetBranch && targetBranch !== session.branchId) {
         res.status(403).json({
           error: "Forbidden: Principal does not have access to target branch.",
@@ -172,7 +172,7 @@ export function enforceScope(scopeType: "organization" | "business" | "branch" |
     }
 
     if (scopeType === "warehouse") {
-      const targetWarehouse = req.body.warehouseId || req.query.warehouseId || req.params.warehouseId;
+      const targetWarehouse = req.body?.warehouseId || req.query?.warehouseId || req.params?.warehouseId;
       if (session.warehouseId && targetWarehouse && targetWarehouse !== session.warehouseId) {
         res.status(403).json({
           error: "Forbidden: Principal does not have access to target warehouse.",

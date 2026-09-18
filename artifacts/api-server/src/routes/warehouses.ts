@@ -13,10 +13,15 @@ const router: IRouter = Router();
 
 router.get("/warehouses", (req, res, next) => {
   try {
-    const query = ListWarehousesQueryParams.parse(req.query);
-    let items = store.warehouses.filter((w) => w.businessId === query.businessId);
-    if (query.branchId) {
-      items = items.filter((w) => w.branchId === query.branchId);
+    const rawBranchId = typeof req.query.branchId === "string" && req.query.branchId.trim() ? req.query.branchId.trim() : undefined;
+    const rawBusinessId = typeof req.query.businessId === "string" && req.query.businessId.trim() ? req.query.businessId.trim() : undefined;
+
+    let items = store.warehouses;
+    if (rawBusinessId) {
+      items = items.filter((w) => w.businessId === rawBusinessId);
+    }
+    if (rawBranchId) {
+      items = items.filter((w) => w.branchId === rawBranchId);
     }
     const data = ListWarehousesResponse.parse(items);
     res.json(data);

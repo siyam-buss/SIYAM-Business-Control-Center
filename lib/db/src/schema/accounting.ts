@@ -176,3 +176,194 @@ export const bankAccountsTable = pgTable("bank_accounts", {
   active: boolean("active").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const bankReconciliationStatusEnum = pgEnum("bank_reconciliation_status", [
+  "DRAFT",
+  "RECONCILED",
+  "LOCKED",
+  "CANCELLED",
+]);
+
+export const bankStatementStatusEnum = pgEnum("bank_statement_status", [
+  "DRAFT",
+  "IMPORTED",
+  "RECONCILED",
+  "CANCELLED",
+]);
+
+export const bankStatementLineMatchStatusEnum = pgEnum("bank_statement_line_match_status", [
+  "UNMATCHED",
+  "MATCHED",
+  "MANUALLY_CLEARED",
+]);
+
+export const periodClosingTypeEnum = pgEnum("period_closing_type", [
+  "MONTH_END",
+  "QUARTER_END",
+  "YEAR_END",
+]);
+
+export const periodClosingStatusEnum = pgEnum("period_closing_status", [
+  "CLOSED",
+  "LOCKED",
+  "REOPENED",
+]);
+
+export const bankStatementsTable = pgTable(
+  "bank_statements",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()`),
+    organizationId: varchar("organization_id", { length: 64 })
+      .notNull()
+      .references(() => organizationsTable.id, { onDelete: "cascade" }),
+    businessId: varchar("business_id", { length: 64 })
+      .notNull()
+      .references(() => businessesTable.id, { onDelete: "cascade" }),
+    bankAccountId: varchar("bank_account_id", { length: 64 })
+      .notNull()
+      .references(() => bankAccountsTable.id, { onDelete: "restrict" }),
+    statementNumber: varchar("statement_number", { length: 64 }).notNull(),
+    startDate: timestamp("start_date", { withTimezone: true }).notNull(),
+    endDate: timestamp("end_date", { withTimezone: true }).notNull(),
+    openingBalance: numeric("opening_balance", { precision: 18, scale: 4 }).notNull().default("0"),
+    closingBalance: numeric("closing_balance", { precision: 18, scale: 4 }).notNull().default("0"),
+    status: bankStatementStatusEnum("status").notNull().default("DRAFT"),
+    createdBy: varchar("created_by", { length: 64 }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("bank_statements_business_stmt_num_idx").on(table.businessId, table.bankAccountId, table.statementNumber),
+    index("bank_statements_bank_account_idx").on(table.bankAccountId),
+    index("bank_statements_date_idx").on(table.startDate, table.endDate),
+  ]
+);
+
+export const bankReconciliationTable = pgTable(
+  "bank_reconciliation",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()`),
+    organizationId: varchar("organization_id", { length: 64 })
+      .notNull()
+      .references(() => organizationsTable.id, { onDelete: "cascade" }),
+    businessId: varchar("business_id", { length: 64 })
+      .notNull()
+      .references(() => businessesTable.id, { onDelete: "cascade" }),
+    bankAccountId: varchar("bank_account_id", { length: 64 })
+      .notNull()
+      .references(() => bankAccountsTable.id, { onDelete: "restrict" }),
+    statementId: varchar("statement_id", { length: 64 })
+      .references(() => bankStatementsTable.id, { onDelete: "set null" }),
+    reconciliationNumber: varchar("reconciliation_number", { length: 64 }).notNull(),
+    statementDate: timestamp("statement_date", { withTimezone: true }).notNull(),
+    statementEndingBalance: numeric("statement_ending_balance", { precision: 18, scale: 4 }).notNull().default("0"),
+    glEndingBalance: numeric("gl_ending_balance", { precision: 18, scale: 4 }).notNull().default("0"),
+    reconciledBalance: numeric("reconciled_balance", { precision: 18, scale: 4 }).notNull().default("0"),
+    difference: numeric("difference", { precision: 18, scale: 4 }).notNull().default("0"),
+    status: bankReconciliationStatusEnum("status").notNull().default("DRAFT"),
+    reconciledBy: varchar("reconciled_by", { length: 64 }),
+    reconciledAt: timestamp("reconciled_at", { withTimezone: true }),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("bank_rec_business_number_idx").on(table.businessId, table.reconciliationNumber),
+    index("bank_rec_bank_account_idx").on(table.bankAccountId),
+    index("bank_rec_status_idx").on(table.status),
+  ]
+);
+
+export const bankStatementLinesTable = pgTable(
+  "bank_statement_lines",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()`),
+    bankStatementId: varchar("bank_statement_id", { length: 64 })
+      .notNull()
+      .references(() => bankStatementsTable.id, { onDelete: "cascade" }),
+    transactionDate: timestamp("transaction_date", { withTimezone: true }).notNull(),
+    valueDate: timestamp("value_date", { withTimezone: true }),
+    description: text("description").notNull(),
+    reference: varchar("reference", { length: 128 }),
+    amount: numeric("amount", { precision: 18, scale: 4 }).notNull(),
+    matchStatus: bankStatementLineMatchStatusEnum("match_status").notNull().default("UNMATCHED"),
+    matchedJournalLineId: varchar("matched_journal_line_id", { length: 64 })
+      .references(() => journalLinesTable.id, { onDelete: "set null" }),
+    reconciliationId: varchar("reconciliation_id", { length: 64 })
+      .references(() => bankReconciliationTable.id, { onDelete: "set null" }),
+    reconciledAt: timestamp("reconciled_at", { withTimezone: true }),
+    lineOrder: integer("line_order").notNull().default(0),
+  },
+  (table) => [
+    index("bank_statement_lines_stmt_idx").on(table.bankStatementId),
+    index("bank_statement_lines_matched_journal_idx").on(table.matchedJournalLineId),
+    index("bank_statement_lines_rec_idx").on(table.reconciliationId),
+    index("bank_statement_lines_match_status_idx").on(table.matchStatus),
+  ]
+);
+
+export const periodClosingSnapshotsTable = pgTable(
+  "period_closing_snapshots",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()`),
+    organizationId: varchar("organization_id", { length: 64 })
+      .notNull()
+      .references(() => organizationsTable.id, { onDelete: "cascade" }),
+    businessId: varchar("business_id", { length: 64 })
+      .notNull()
+      .references(() => businessesTable.id, { onDelete: "cascade" }),
+    periodId: varchar("period_id", { length: 64 })
+      .notNull()
+      .references(() => accountingPeriodsTable.id, { onDelete: "restrict" }),
+    closingType: periodClosingTypeEnum("closing_type").notNull().default("MONTH_END"),
+    status: periodClosingStatusEnum("status").notNull().default("CLOSED"),
+    totalRevenue: numeric("total_revenue", { precision: 18, scale: 4 }).notNull().default("0"),
+    totalCogs: numeric("total_cogs", { precision: 18, scale: 4 }).notNull().default("0"),
+    totalExpense: numeric("total_expense", { precision: 18, scale: 4 }).notNull().default("0"),
+    netProfitLoss: numeric("net_profit_loss", { precision: 18, scale: 4 }).notNull().default("0"),
+    retainedEarningsEntryId: varchar("retained_earnings_entry_id", { length: 64 })
+      .references(() => journalEntriesTable.id, { onDelete: "set null" }),
+    closedBy: varchar("closed_by", { length: 64 }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+    notes: text("notes"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("period_closing_biz_period_type_idx").on(table.businessId, table.periodId, table.closingType),
+    index("period_closing_period_idx").on(table.periodId),
+    index("period_closing_status_idx").on(table.status),
+  ]
+);
+
+export const accountPeriodBalancesTable = pgTable(
+  "account_period_balances",
+  {
+    id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()`),
+    organizationId: varchar("organization_id", { length: 64 })
+      .notNull()
+      .references(() => organizationsTable.id, { onDelete: "cascade" }),
+    businessId: varchar("business_id", { length: 64 })
+      .notNull()
+      .references(() => businessesTable.id, { onDelete: "cascade" }),
+    periodId: varchar("period_id", { length: 64 })
+      .notNull()
+      .references(() => accountingPeriodsTable.id, { onDelete: "cascade" }),
+    accountId: varchar("account_id", { length: 64 })
+      .notNull()
+      .references(() => accountsTable.id, { onDelete: "cascade" }),
+    openingDebit: numeric("opening_debit", { precision: 18, scale: 4 }).notNull().default("0"),
+    openingCredit: numeric("opening_credit", { precision: 18, scale: 4 }).notNull().default("0"),
+    periodDebit: numeric("period_debit", { precision: 18, scale: 4 }).notNull().default("0"),
+    periodCredit: numeric("period_credit", { precision: 18, scale: 4 }).notNull().default("0"),
+    closingDebit: numeric("closing_debit", { precision: 18, scale: 4 }).notNull().default("0"),
+    closingCredit: numeric("closing_credit", { precision: 18, scale: 4 }).notNull().default("0"),
+    netBalance: numeric("net_balance", { precision: 18, scale: 4 }).notNull().default("0"),
+    lastCalculatedAt: timestamp("last_calculated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("account_period_balances_biz_period_acc_idx").on(table.businessId, table.periodId, table.accountId),
+    index("account_period_balances_period_idx").on(table.periodId),
+    index("account_period_balances_account_idx").on(table.accountId),
+  ]
+);

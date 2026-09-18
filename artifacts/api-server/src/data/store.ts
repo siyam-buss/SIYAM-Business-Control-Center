@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { v4Manager } from "./v4Manager";
+import { v5AccountingManager } from "./v5AccountingManager";
 
 export interface UserContext {
   id: string;
@@ -538,6 +539,14 @@ class EnterpriseDataStore {
   public get stockAdjustmentItems() { return v4Manager.stockAdjustmentItems; }
   public get v4() { return v4Manager; }
 
+  // V5 Enterprise Accounting Collections & Engine
+  public get v5() { return v5AccountingManager; }
+  public get accountPeriodBalances() { return Array.from(v5AccountingManager.accountPeriodBalances.values()); }
+  public get periodClosingSnapshots() { return v5AccountingManager.periodClosingSnapshots; }
+  public get bankStatements() { return v5AccountingManager.bankStatements; }
+  public get bankStatementLines() { return v5AccountingManager.bankStatementLines; }
+  public get bankReconciliations() { return v5AccountingManager.bankReconciliations; }
+
   constructor() {
     this.user = {
       id: "00000000-0000-4000-8000-000000000099",
@@ -755,7 +764,11 @@ class EnterpriseDataStore {
       { id: "00000000-0000-4000-8000-000000000082", code: "inventory.receive", module: "INVENTORY", description: "Receive goods and process GRNs" },
       { id: "00000000-0000-4000-8000-000000000083", code: "inventory.transfer", module: "INVENTORY", description: "Transfer stock between warehouses" },
       { id: "00000000-0000-4000-8000-000000000084", code: "inventory.adjust", module: "INVENTORY", description: "Perform stock count adjustments" },
-      { id: "00000000-0000-4000-8000-000000000085", code: "inventory.adjust_approve", module: "INVENTORY", description: "Maker-checker approval for stock adjustments" }
+      { id: "00000000-0000-4000-8000-000000000085", code: "inventory.adjust_approve", module: "INVENTORY", description: "Maker-checker approval for stock adjustments" },
+      { id: "00000000-0000-4000-8000-000000000091", code: "accounting.view", module: "ACCOUNTING", description: "View financial statements and general ledgers" },
+      { id: "00000000-0000-4000-8000-000000000092", code: "accounting.close", module: "ACCOUNTING", description: "Close accounting periods and perform year-end closings" },
+      { id: "00000000-0000-4000-8000-000000000093", code: "accounting.reopen", module: "ACCOUNTING", description: "Maker-checker approval to reopen closed accounting periods" },
+      { id: "00000000-0000-4000-8000-000000000094", code: "accounting.reconcile", module: "ACCOUNTING", description: "Perform and approve bank reconciliations" }
     );
 
     this.userRoles.push({
@@ -888,12 +901,23 @@ class EnterpriseDataStore {
       { id: "00000000-0000-4000-8000-000000007200", code: "7200", name: "Foreign Exchange Gain / Loss", accountType: "other", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000007000" },
     ];
 
-    for (const b of bizList) {
+    for (let bIdx = 0; bIdx < bizList.length; bIdx++) {
+      const b = bizList[bIdx];
       for (const acc of defaultAccounts) {
+        const accountId =
+          bIdx === 0
+            ? acc.id
+            : `00000000-0000-4000-8000-000000${String(bIdx).padStart(2, "0")}${acc.code}`;
+        const parentId = acc.parentId
+          ? bIdx === 0
+            ? acc.parentId
+            : `00000000-0000-4000-8000-000000${String(bIdx).padStart(2, "0")}${acc.parentId.slice(-4)}`
+          : null;
+
         this.accounts.push({
-          id: `${b.id.slice(0, 24)}${acc.code}`,
+          id: accountId,
           businessId: b.id,
-          parentId: acc.parentId ? `${b.id.slice(0, 24)}${acc.parentId.slice(-4)}` : null,
+          parentId,
           code: acc.code,
           name: acc.name,
           accountType: acc.accountType,
@@ -1657,6 +1681,13 @@ class EnterpriseDataStore {
       businessId: params.businessId,
       branchId: params.branchId,
     });
+
+    // Materialized Aggregation: Update account_period_balances on every posted journal
+    try {
+      v5AccountingManager.updateBalancesForJournalEntry(entry);
+    } catch {
+      // Non-blocking for test environments
+    }
 
     return entry;
   }

@@ -115,4 +115,95 @@ router.delete("/journals/:id", requireAuth, (req, res, next) => {
   }
 });
 
+// ============================================================================
+// V5 PERIOD CLOSING & REOPENING (MAKER-CHECKER WORKFLOW)
+// ============================================================================
+
+/**
+ * POST /api/v1/accounting/periods/:id/close
+ * Closes an open accounting period, freezes transactions, generates snapshot
+ */
+router.post(
+  "/accounting/periods/:id/close",
+  requireAuth,
+  requirePermission("accounting.close"),
+  enforceScope("business"),
+  (req, res, next) => {
+    try {
+      const periodId = req.params.id;
+      const { businessId, closingType, notes } = req.body;
+
+      if (!businessId) {
+        res.status(400).json({
+          error: "Missing required field: businessId.",
+          code: "VALIDATION_ERROR",
+        });
+        return;
+      }
+
+      const snapshot = store.v5.closePeriod({
+        businessId,
+        periodId,
+        closingType,
+        actorId: req.session!.userId,
+        actorName: req.session!.userDisplayName,
+        notes,
+      });
+
+      res.status(200).json(snapshot);
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/**
+ * POST /api/v1/accounting/periods/:id/reopen
+ * Maker-Checker authorization to reopen a closed period
+ */
+router.post(
+  "/accounting/periods/:id/reopen",
+  requireAuth,
+  requirePermission("accounting.reopen"),
+  enforceScope("business"),
+  (req, res, next) => {
+    try {
+      const periodId = req.params.id;
+      const { businessId, makerId, reason } = req.body;
+
+      if (!businessId || !makerId || !reason) {
+        res.status(400).json({
+          error: "Missing required fields: businessId, makerId, reason.",
+          code: "VALIDATION_ERROR",
+        });
+        return;
+      }
+
+      const snapshot = store.v5.reopenPeriod({
+        businessId,
+        periodId,
+        makerId,
+        checkerId: req.session!.userId,
+        checkerName: req.session!.userDisplayName,
+        reason,
+      });
+
+      res.status(200).json({ reopened: true, snapshot });
+    } catch (err: any) {
+      if (
+        err.message &&
+        (err.message.includes("Segregation of duties violation") ||
+          err.message.includes("Maker cannot authorize"))
+      ) {
+        res.status(400).json({
+          error: err.message,
+          code: "SEGREGATION_OF_DUTIES_VIOLATION",
+        });
+        return;
+      }
+      next(err);
+    }
+  }
+);
+
 export default router;
