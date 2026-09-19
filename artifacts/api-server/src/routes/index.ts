@@ -26,6 +26,7 @@ import adjustmentsRouter from "./adjustments";
 import openingStockRouter from "./openingStock";
 import reportsRouter from "./reports";
 import agricultureRouter from "./agriculture";
+import millRouter from "./mill";
 
 const router: IRouter = Router();
 
@@ -57,5 +58,7 @@ router.use(openingStockRouter);
 router.use(reportsRouter);
 router.use("/agriculture", agricultureRouter);
 router.use(agricultureRouter);
+router.use("/mill", millRouter);
+router.use(millRouter);
 
 export default router;

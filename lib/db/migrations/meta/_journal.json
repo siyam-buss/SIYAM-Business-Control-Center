@@ -57,6 +57,13 @@
       "when": 1789730875553,
       "tag": "0007_cuddly_black_tom",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1789817275553,
+      "tag": "0008_wide_mill_production",
+      "breakpoints": true
     }
   ]
 }
