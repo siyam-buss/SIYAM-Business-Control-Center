@@ -860,6 +860,8 @@ class EnterpriseDataStore {
       { id: "00000000-0000-4000-8000-000000001200", code: "1200", name: "Trade Accounts Receivable", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
       { id: "00000000-0000-4000-8000-000000001300", code: "1300", name: "Merchandise Inventory", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
       { id: "00000000-0000-4000-8000-000000001350", code: "1350", name: "Goods in Transit", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
+      { id: "00000000-0000-4000-8000-000000001400", code: "1400", name: "Inventory", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
+      { id: "00000000-0000-4000-8000-000000001450", code: "1450", name: "Agricultural Work-in-Progress", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
       { id: "00000000-0000-4000-8000-000000001500", code: "1500", name: "Property, Plant & Equipment", accountType: "asset", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000001000" },
 
       // 2000 LIABILITIES

@@ -24,6 +24,7 @@ async function buildAll() {
       path.resolve(artifactDir, "src/tests/v3-edge-cases.test.ts"),
       path.resolve(artifactDir, "src/tests/v4-purchases-inventory.test.ts"),
       path.resolve(artifactDir, "src/tests/v5-accounting-reports.test.ts"),
+      path.resolve(artifactDir, "src/tests/v6-agriculture.test.ts"),
     ],
     platform: "node",
     bundle: true,

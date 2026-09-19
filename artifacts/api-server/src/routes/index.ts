@@ -25,6 +25,7 @@ import transfersRouter from "./transfers";
 import adjustmentsRouter from "./adjustments";
 import openingStockRouter from "./openingStock";
 import reportsRouter from "./reports";
+import agricultureRouter from "./agriculture";
 
 const router: IRouter = Router();
 
@@ -54,5 +55,7 @@ router.use(transfersRouter);
 router.use(adjustmentsRouter);
 router.use(openingStockRouter);
 router.use(reportsRouter);
+router.use("/agriculture", agricultureRouter);
+router.use(agricultureRouter);
 
 export default router;
