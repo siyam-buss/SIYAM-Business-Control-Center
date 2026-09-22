@@ -867,6 +867,7 @@ class EnterpriseDataStore {
 
       // 2000 LIABILITIES
       { id: "00000000-0000-4000-8000-000000002000", code: "2000", name: "Liabilities", accountType: "liability", normalBalance: "credit", parentId: null },
+      { id: "00000000-0000-4000-8000-000000002050", code: "2050", name: "Accrued Distributor Payable", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
       { id: "00000000-0000-4000-8000-000000002100", code: "2100", name: "Accounts Payable - Trade", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
       { id: "00000000-0000-4000-8000-000000002110", code: "2110", name: "Accounts Payable - Trade Subledger", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
       { id: "00000000-0000-4000-8000-000000002120", code: "2120", name: "GRN Clearing / Unbilled Purchases", accountType: "liability", normalBalance: "credit", parentId: "00000000-0000-4000-8000-000000002000" },
@@ -894,7 +895,9 @@ class EnterpriseDataStore {
       // 6000 EXPENSES
       { id: "00000000-0000-4000-8000-000000006000", code: "6000", name: "Operating Expenses", accountType: "expense", normalBalance: "debit", parentId: null },
       { id: "00000000-0000-4000-8000-000000006100", code: "6100", name: "Salaries and Allowances", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000006000" },
-      { id: "00000000-0000-4000-8000-000000006200", code: "6200", name: "Office & Facility Rent", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000006000" },
+      { id: "00000000-0000-4000-8000-000000006200", code: "6200", name: "Distributor Commission Expense", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000006000" },
+      { id: "00000000-0000-4000-8000-000000006210", code: "6210", name: "Office & Facility Rent", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000006000" },
+      { id: "00000000-0000-4000-8000-000000006250", code: "6250", name: "Distributor Commission Expense", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000006000" },
       { id: "00000000-0000-4000-8000-000000006300", code: "6300", name: "Logistics Fuel & Freight", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000006000" },
       { id: "00000000-0000-4000-8000-000000006400", code: "6400", name: "Repairs & Equipment Depreciation", accountType: "expense", normalBalance: "debit", parentId: "00000000-0000-4000-8000-000000006000" },
 
@@ -2554,10 +2557,11 @@ class EnterpriseDataStore {
       }
 
       // Check stock availability in warehouse if product has inventory movements tracked in V4
+      // Note: WHOLESALE delivery invoices have stock already deducted during delivery dispatch
       const hasInventoryHistory = v4Manager.stockMovements.some(
         (m) => m.warehouseId === params.warehouseId && m.productId === product.id
       );
-      if (hasInventoryHistory) {
+      if (hasInventoryHistory && params.invoiceType !== "WHOLESALE") {
         const stockBal = v4Manager.getStockBalance(params.warehouseId, product.id);
         if (stockBal.quantityOnHand < itemInput.quantity) {
           throw new Error(
@@ -2936,9 +2940,9 @@ class EnterpriseDataStore {
     }
 
     // GL Double Entry 1: Sales Revenue Recognition
-    // Determine debit account (Cash/Bank for POS/Cash Sale, or Trade AR for Credit Sale)
+    // Determine debit account (Cash/Bank for POS/Cash Sale, or Trade AR for Credit Sale and Wholesale)
     let debitAccountId: string;
-    if (invoice.invoiceType === "CREDIT_SALE") {
+    if (invoice.invoiceType === "CREDIT_SALE" || invoice.invoiceType === "WHOLESALE") {
       const customer = this.customers.find((c) => c.id === invoice.customerId);
       debitAccountId = this.resolveAccount(invoice.businessId, customer?.arAccountId, "1200").id;
     } else {
@@ -3016,7 +3020,8 @@ class EnterpriseDataStore {
       dynamicCogsTotal += lineCogs;
 
       // Deduct stock balance and record immutable stock movement (SALES_DISPATCH)
-      if (stockBal.quantityOnHand >= item.quantity) {
+      // Note: For WHOLESALE delivery invoices, stock was already deducted at delivery dispatch
+      if (invoice.invoiceType !== "WHOLESALE" && stockBal.quantityOnHand >= item.quantity) {
         const { movement } = v4Manager.deductStock({
           organizationId: invoice.organizationId,
           businessId: invoice.businessId,

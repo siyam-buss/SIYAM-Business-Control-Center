@@ -15,3 +15,4 @@ export * from "./purchases";
 export * from "./inventory";
 export * from "./agriculture";
 export * from "./mill";
+export * from "./distribution";
