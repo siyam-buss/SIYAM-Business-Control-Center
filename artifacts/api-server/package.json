@@ -8,7 +8,7 @@
     "build": "node ./build.mjs",
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "node ./build.mjs && node --test --test-concurrency=1 ./dist/tests/phase1.test.mjs ./dist/tests/phase2.test.mjs ./dist/tests/phase3.test.mjs ./dist/tests/v3-edge-cases.test.mjs ./dist/tests/v4-purchases-inventory.test.mjs ./dist/tests/v5-accounting-reports.test.mjs ./dist/tests/v6-agriculture.test.mjs ./dist/tests/v7-mill.test.mjs ./dist/tests/v8-distribution.test.mjs"
+    "test": "node ./build.mjs && node --test --test-concurrency=1 ./dist/tests/phase1.test.mjs ./dist/tests/phase2.test.mjs ./dist/tests/phase3.test.mjs ./dist/tests/v3-edge-cases.test.mjs ./dist/tests/v4-purchases-inventory.test.mjs ./dist/tests/v5-accounting-reports.test.mjs ./dist/tests/v6-agriculture.test.mjs ./dist/tests/v7-mill.test.mjs ./dist/tests/v8-distribution.test.mjs ./dist/tests/v9-ai.test.mjs"
   },
   "dependencies": {
     "@clerk/express": "^2.1.67",

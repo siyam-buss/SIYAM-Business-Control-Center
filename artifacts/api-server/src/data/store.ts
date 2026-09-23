@@ -768,7 +768,11 @@ class EnterpriseDataStore {
       { id: "00000000-0000-4000-8000-000000000091", code: "accounting.view", module: "ACCOUNTING", description: "View financial statements and general ledgers" },
       { id: "00000000-0000-4000-8000-000000000092", code: "accounting.close", module: "ACCOUNTING", description: "Close accounting periods and perform year-end closings" },
       { id: "00000000-0000-4000-8000-000000000093", code: "accounting.reopen", module: "ACCOUNTING", description: "Maker-checker approval to reopen closed accounting periods" },
-      { id: "00000000-0000-4000-8000-000000000094", code: "accounting.reconcile", module: "ACCOUNTING", description: "Perform and approve bank reconciliations" }
+      { id: "00000000-0000-4000-8000-000000000094", code: "accounting.reconcile", module: "ACCOUNTING", description: "Perform and approve bank reconciliations" },
+      { id: "00000000-0000-4000-8000-000000000095", code: "ai.query", module: "AI", description: "Execute natural language AI queries across enterprise data" },
+      { id: "00000000-0000-4000-8000-000000000096", code: "ai.insights.view", module: "AI", description: "View auto-generated proactive business insights" },
+      { id: "00000000-0000-4000-8000-000000000097", code: "ai.forecast.view", module: "AI", description: "View statistical demand and cash projections" },
+      { id: "00000000-0000-4000-8000-000000000098", code: "ai.audit.view", module: "AI", description: "View AI query audit log and permission access trails" }
     );
 
     this.userRoles.push({

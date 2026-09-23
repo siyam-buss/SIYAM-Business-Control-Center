@@ -17,6 +17,7 @@ async function buildAll() {
   await esbuild({
     entryPoints: [
       path.resolve(artifactDir, "src/index.ts"),
+      path.resolve(artifactDir, "src/app.ts"),
       path.resolve(artifactDir, "src/tests/phase1.test.ts"),
       path.resolve(artifactDir, "src/tests/phase2.test.ts"),
       path.resolve(artifactDir, "src/tests/phase3.test.ts"),
@@ -27,6 +28,7 @@ async function buildAll() {
       path.resolve(artifactDir, "src/tests/v6-agriculture.test.ts"),
       path.resolve(artifactDir, "src/tests/v7-mill.test.ts"),
       path.resolve(artifactDir, "src/tests/v8-distribution.test.ts"),
+      path.resolve(artifactDir, "src/tests/v9-ai.test.ts"),
     ],
     platform: "node",
     bundle: true,

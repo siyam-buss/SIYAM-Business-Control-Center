@@ -14,10 +14,16 @@ router.post(["/login", "/auth/login"], (req, res, next) => {
     const userOrgId = organizationId || store.organizations[0]?.id;
     const org = store.organizations.find((o) => o.id === userOrgId);
 
-    // Find matching role or default to Executive/Admin
-    const role = store.roles.find((r) =>
-      roleName ? r.name.toLowerCase().includes(roleName.toLowerCase()) : r.name.includes("Administrator")
-    ) || store.roles[0];
+    // Find matching role or use requested role name
+    const foundRole = store.roles.find((r) =>
+      roleName ? r.name.toLowerCase().includes(roleName.toLowerCase()) : false
+    );
+    const role = foundRole || {
+      id: `role-${Buffer.from(roleName || "user").toString("hex").slice(0, 12)}`,
+      organizationId: userOrgId,
+      name: roleName || (store.roles[0]?.name ?? "Enterprise Super Administrator"),
+      isSystemRole: false,
+    };
 
     const permissions: string[] =
       req.body?.permissions ||
