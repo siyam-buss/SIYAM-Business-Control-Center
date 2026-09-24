@@ -43,21 +43,24 @@ function ControlCenterShell() {
     warehouseId: '',
   });
 
-  const { data: organizations } = useListOrganizations();
-  const { data: businesses } = useListBusinesses(
+  const { data: rawOrganizations } = useListOrganizations();
+  const { data: rawBusinesses } = useListBusinesses(
     { organizationId: scope.organizationId },
     { query: { enabled: Boolean(scope.organizationId) } }
   );
 
+  const organizations = Array.isArray(rawOrganizations) ? rawOrganizations : [];
+  const businesses = Array.isArray(rawBusinesses) ? rawBusinesses : [];
+
   // Auto-sync initial scope if needed
   useEffect(() => {
-    if (organizations?.length && !scope.organizationId) {
+    if (organizations.length > 0 && !scope.organizationId) {
       setScope((s) => ({ ...s, organizationId: organizations[0].id }));
     }
   }, [organizations, scope.organizationId]);
 
   useEffect(() => {
-    if (businesses?.length && (!scope.businessId || !businesses.some((b) => b.id === scope.businessId))) {
+    if (businesses.length > 0 && (!scope.businessId || !businesses.some((b) => b.id === scope.businessId))) {
       setScope((s) => ({ ...s, businessId: businesses[0].id }));
     }
   }, [businesses, scope.businessId]);

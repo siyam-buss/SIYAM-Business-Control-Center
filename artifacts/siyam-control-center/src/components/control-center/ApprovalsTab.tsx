@@ -27,12 +27,14 @@ interface ApprovalsTabProps {
 export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({ scope }) => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'requested' | 'approved' | 'rejected'>('ALL');
 
-  const { data: requests, isLoading } = useListApprovalRequests({
+  const { data: rawRequests, isLoading } = useListApprovalRequests({
     businessId: scope.businessId || undefined,
     status: statusFilter === 'ALL' ? undefined : statusFilter,
   });
 
-  const getStatusBadge = (status: 'requested' | 'approved' | 'rejected') => {
+  const requests = Array.isArray(rawRequests) ? rawRequests : [];
+
+  const getStatusBadge = (status?: string) => {
     switch (status) {
       case 'requested':
         return (
@@ -53,6 +55,12 @@ export const ApprovalsTab: React.FC<ApprovalsTabProps> = ({ scope }) => {
           <Badge className="bg-rose-50 text-rose-700 border-rose-300 flex items-center gap-1 font-mono text-[10px]">
             <XCircle className="w-3 h-3 text-rose-600" />
             REJECTED
+          </Badge>
+        );
+      default:
+        return (
+          <Badge variant="outline" className="text-slate-400 border-slate-200 text-[10px] font-mono">
+            {status || 'UNKNOWN'}
           </Badge>
         );
     }

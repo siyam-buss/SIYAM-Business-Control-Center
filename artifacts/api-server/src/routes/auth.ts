@@ -85,7 +85,7 @@ router.get(["/session", "/auth/session"], requireAuth, (req, res) => {
   res.json({ session: req.session });
 });
 
-router.get("/me", optionalAuth, (req, res) => {
+router.get(["/me", "/auth/me"], optionalAuth, (req, res) => {
   if (req.session) {
     res.json({
       id: req.session.userId,
@@ -99,7 +99,7 @@ router.get("/me", optionalAuth, (req, res) => {
   res.json(data);
 });
 
-router.get("/access-context", optionalAuth, (req, res) => {
+router.get(["/access-context", "/auth/access-context"], optionalAuth, (req, res) => {
   const currentOrg = req.session
     ? store.organizations.find((o) => o.id === req.session?.organizationId)
     : store.organizations[0];

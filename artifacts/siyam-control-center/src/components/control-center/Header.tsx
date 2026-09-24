@@ -27,15 +27,19 @@ export const Header: React.FC<HeaderProps> = ({ scope, onScopeChange }) => {
   const { data: health } = useHealthCheck();
   const { data: readiness } = useReadinessCheck();
   const { data: user } = useGetCurrentUser();
-  const { data: organizations } = useListOrganizations();
-  const { data: businesses } = useListBusinesses(
+  const { data: rawOrganizations } = useListOrganizations();
+  const { data: rawBusinesses } = useListBusinesses(
     { organizationId: scope.organizationId },
     { query: { enabled: Boolean(scope.organizationId) } }
   );
-  const { data: branches } = useListBranches(
+  const { data: rawBranches } = useListBranches(
     { businessId: scope.businessId },
     { query: { enabled: Boolean(scope.businessId) } }
   );
+
+  const organizations = Array.isArray(rawOrganizations) ? rawOrganizations : [];
+  const businesses = Array.isArray(rawBusinesses) ? rawBusinesses : [];
+  const branches = Array.isArray(rawBranches) ? rawBranches : [];
 
   const isServerReady = health?.status === 'ok' && readiness?.status === 'ready';
 

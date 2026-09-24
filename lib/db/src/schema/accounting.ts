@@ -28,6 +28,11 @@ export const currenciesTable = pgTable("currencies", {
   symbol: varchar("symbol", { length: 10 }).notNull().default("৳"),
   isBase: boolean("is_base").notNull().default(false),
   active: boolean("active").notNull().default(true),
+  isoNumericCode: varchar("iso_numeric_code", { length: 3 }),
+  exchangeRateRounding: integer("exchange_rate_rounding").notNull().default(4),
+  displayFormat: varchar("display_format", { length: 50 }).notNull().default("symbol_prefix"),
+  isOperatingCurrency: boolean("is_operating_currency").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const taxRatesTable = pgTable("tax_rates", {
@@ -102,6 +107,9 @@ export const journalEntriesTable = pgTable(
     status: journalEntryStatusEnum("status").notNull().default("DRAFT"),
     description: text("description").notNull(),
     currency: varchar("currency", { length: 3 }).notNull().default("BDT"),
+    exchangeRate: numeric("exchange_rate", { precision: 18, scale: 8 }).notNull().default("1.00000000"),
+    baseCurrency: varchar("base_currency", { length: 3 }).notNull().default("BDT"),
+    baseAmount: numeric("base_amount", { precision: 18, scale: 4 }).notNull().default("0"),
     totalDebit: numeric("total_debit", { precision: 18, scale: 4 }).notNull().default("0"),
     totalCredit: numeric("total_credit", { precision: 18, scale: 4 }).notNull().default("0"),
     isImmutable: boolean("is_immutable").notNull().default(false),
@@ -133,6 +141,9 @@ export const journalLinesTable = pgTable(
     warehouseId: varchar("warehouse_id", { length: 64 }).references(() => warehousesTable.id, { onDelete: "set null" }),
     debit: numeric("debit", { precision: 18, scale: 4 }).notNull().default("0"),
     credit: numeric("credit", { precision: 18, scale: 4 }).notNull().default("0"),
+    foreignAmount: numeric("foreign_amount", { precision: 18, scale: 4 }).notNull().default("0"),
+    baseAmount: numeric("base_amount", { precision: 18, scale: 4 }).notNull().default("0"),
+    exchangeRate: numeric("exchange_rate", { precision: 18, scale: 8 }).notNull().default("1.00000000"),
     description: text("description"),
     lineOrder: integer("line_order").notNull().default(0),
   },

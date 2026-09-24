@@ -54,22 +54,27 @@ interface HierarchyTabProps {
 export const HierarchyTab: React.FC<HierarchyTabProps> = ({ scope, onScopeChange }) => {
   const queryClient = useQueryClient();
 
-  const { data: organizations } = useListOrganizations();
-  const { data: businesses } = useListBusinesses(
+  const { data: rawOrganizations } = useListOrganizations();
+  const { data: rawBusinesses } = useListBusinesses(
     { organizationId: scope.organizationId },
     { query: { enabled: Boolean(scope.organizationId) } }
   );
-  const { data: branches } = useListBranches(
+  const { data: rawBranches } = useListBranches(
     { businessId: scope.businessId },
     { query: { enabled: Boolean(scope.businessId) } }
   );
-  const { data: warehouses } = useListWarehouses(
+  const { data: rawWarehouses } = useListWarehouses(
     {
       businessId: scope.businessId,
       branchId: scope.branchId || undefined,
     },
     { query: { enabled: Boolean(scope.businessId) } }
   );
+
+  const organizations = Array.isArray(rawOrganizations) ? rawOrganizations : [];
+  const businesses = Array.isArray(rawBusinesses) ? rawBusinesses : [];
+  const branches = Array.isArray(rawBranches) ? rawBranches : [];
+  const warehouses = Array.isArray(rawWarehouses) ? rawWarehouses : [];
 
   // Mutations
   const createBusinessMutation = useCreateBusiness({

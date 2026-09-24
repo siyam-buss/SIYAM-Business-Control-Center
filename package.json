@@ -7,9 +7,11 @@
     "lib/*",
     "scripts"
   ],
+  "type": "module",
   "scripts": {
     "dev": "npm run dev --workspace=@workspace/siyam-control-center",
-    "build": "npm run build --workspace=@workspace/siyam-control-center && node -e \"const fs = require('fs'); if (fs.existsSync('artifacts/siyam-control-center/dist')) fs.cpSync('artifacts/siyam-control-center/dist', 'dist', { recursive: true });\"",
+    "start": "node server.ts",
+    "build": "npm run build --workspace=@workspace/api-server && npm run build --workspace=@workspace/siyam-control-center && node ./scripts/copy-dist.mjs",
     "typecheck:libs": "tsc --build",
     "typecheck": "tsc --build",
     "lint": "tsc --build",

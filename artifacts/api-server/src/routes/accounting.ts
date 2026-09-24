@@ -9,6 +9,7 @@ import {
   ListTaxRatesQueryParams,
 } from "@workspace/api-zod";
 import { store } from "../data/store";
+import { currencyManager } from "../data/currencyManager";
 import { requireAuth, requirePermission, enforceScope } from "../middlewares/authMiddleware";
 
 const router: IRouter = Router();
@@ -24,11 +25,6 @@ router.get("/accounts", (req, res) => {
   const query = ListAccountsQueryParams.parse(req.query);
   const items = store.accounts.filter((a) => a.businessId === query.businessId);
   const data = ListAccountsResponse.parse(items);
-  res.json(data);
-});
-
-router.get("/currencies", (_req, res) => {
-  const data = ListCurrenciesResponse.parse(store.currencies);
   res.json(data);
 });
 
@@ -67,6 +63,7 @@ router.post(
         periodId,
         description,
         currency,
+        exchangeRate,
         lines,
       } = req.body;
 
@@ -78,18 +75,40 @@ router.post(
         return;
       }
 
-      const entry = store.postJournalEntry({
-        organizationId: organizationId || req.session!.organizationId,
-        businessId,
-        branchId,
-        entryDate: entryDate ? new Date(entryDate) : new Date(),
-        periodId,
-        description,
-        currency: currency || "BDT",
-        lines,
-        actorId: req.session!.userId,
-        actorName: req.session!.userDisplayName,
-      });
+      const orgId = organizationId || req.session!.organizationId;
+      const effectiveCurrency = (currency || "BDT").toUpperCase();
+
+      let entry;
+      if (effectiveCurrency !== "BDT" || exchangeRate !== undefined) {
+        entry = currencyManager.postMultiCurrencyJournalEntry({
+          organizationId: orgId,
+          businessId,
+          branchId,
+          entryDate: entryDate ? new Date(entryDate) : new Date(),
+          periodId,
+          description,
+          currency: effectiveCurrency,
+          exchangeRate: exchangeRate !== undefined ? Number(exchangeRate) : undefined,
+          lines,
+          actorId: req.session!.userId,
+          actorName: req.session!.userDisplayName,
+        });
+      } else {
+        entry = store.postJournalEntry({
+          organizationId: orgId,
+          businessId,
+          branchId,
+          entryDate: entryDate ? new Date(entryDate) : new Date(),
+          periodId,
+          description,
+          currency: "BDT",
+          exchangeRate: 1.0,
+          baseCurrency: "BDT",
+          lines,
+          actorId: req.session!.userId,
+          actorName: req.session!.userDisplayName,
+        });
+      }
 
       res.status(201).json(entry);
     } catch (err) {

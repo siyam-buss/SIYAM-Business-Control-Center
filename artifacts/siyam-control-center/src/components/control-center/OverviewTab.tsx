@@ -26,7 +26,9 @@ export const OverviewTab: React.FC = () => {
   const { data: readiness } = useReadinessCheck();
   const { data: health } = useHealthCheck();
 
-  const getStatusBadge = (status: 'available' | 'foundation' | 'not_available') => {
+  const modules = Array.isArray(summary?.modules) ? summary.modules : [];
+
+  const getStatusBadge = (status?: string) => {
     switch (status) {
       case 'available':
         return (
@@ -43,6 +45,7 @@ export const OverviewTab: React.FC = () => {
           </Badge>
         );
       case 'not_available':
+      default:
         return (
           <Badge variant="outline" className="text-slate-400 border-slate-200 flex items-center gap-1 font-mono text-[11px]">
             <Ban className="w-3 h-3 text-slate-400" />
@@ -166,7 +169,7 @@ export const OverviewTab: React.FC = () => {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-slate-100">
-            {summary?.modules?.map((mod, idx) => (
+            {modules.map((mod, idx) => (
               <div
                 key={idx}
                 className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 hover:bg-slate-50/50 transition-colors"

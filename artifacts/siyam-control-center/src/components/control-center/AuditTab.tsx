@@ -37,6 +37,8 @@ export const AuditTab: React.FC<AuditTabProps> = ({ scope }) => {
     limit: 50,
   });
 
+  const auditItems = Array.isArray(auditData?.items) ? auditData.items : [];
+
   return (
     <div className="space-y-6">
       {/* Cryptographic Ledger Assurance Card */}
@@ -108,7 +110,7 @@ export const AuditTab: React.FC<AuditTabProps> = ({ scope }) => {
                   </TableCell>
                 </TableRow>
               ) : (
-                auditData?.items?.map((log) => (
+                auditItems.map((log) => (
                   <TableRow key={log.id} className="text-xs">
                     <TableCell className="font-mono text-[11px] text-slate-500">
                       {new Date(log.occurredAt).toLocaleString()}

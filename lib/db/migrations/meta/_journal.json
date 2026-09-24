@@ -78,6 +78,13 @@
       "when": 1790093835272,
       "tag": "0010_rainy_hawkeye",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1790250000000,
+      "tag": "0011_curious_currency",
+      "breakpoints": true
     }
   ]
 }

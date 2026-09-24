@@ -83,6 +83,10 @@ export const salesInvoicesTable = pgTable(
       { onDelete: "restrict" }
     ),
     currency: varchar("currency", { length: 3 }).notNull().default("BDT"),
+    exchangeRate: numeric("exchange_rate", { precision: 18, scale: 8 })
+      .notNull()
+      .default("1.00000000"),
+    baseCurrency: varchar("base_currency", { length: 3 }).notNull().default("BDT"),
     subtotalAmount: numeric("subtotal_amount", { precision: 18, scale: 4 })
       .notNull()
       .default("0.0000"),
@@ -99,6 +103,15 @@ export const salesInvoicesTable = pgTable(
       .notNull()
       .default("0.0000"),
     balanceAmount: numeric("balance_amount", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    baseTotalAmount: numeric("base_total_amount", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    basePaidAmount: numeric("base_paid_amount", { precision: 18, scale: 4 })
+      .notNull()
+      .default("0.0000"),
+    baseBalanceAmount: numeric("base_balance_amount", { precision: 18, scale: 4 })
       .notNull()
       .default("0.0000"),
     totalCogsAmount: numeric("total_cogs_amount", { precision: 18, scale: 4 })

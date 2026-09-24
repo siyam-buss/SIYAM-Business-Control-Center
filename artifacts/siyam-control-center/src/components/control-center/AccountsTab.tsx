@@ -36,24 +36,29 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({ scope }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
 
-  const { data: accounts, isLoading: accountsLoading } = useListAccounts(
+  const { data: rawAccounts, isLoading: accountsLoading } = useListAccounts(
     { businessId: scope.businessId },
     { query: { enabled: Boolean(scope.businessId) } }
   );
 
-  const { data: periods } = useListAccountingPeriods(
+  const { data: rawPeriods } = useListAccountingPeriods(
     { businessId: scope.businessId },
     { query: { enabled: Boolean(scope.businessId) } }
   );
 
-  const { data: currencies } = useListCurrencies();
+  const { data: rawCurrencies } = useListCurrencies();
 
-  const { data: taxRates } = useListTaxRates(
+  const { data: rawTaxRates } = useListTaxRates(
     { businessId: scope.businessId },
     { query: { enabled: Boolean(scope.businessId) } }
   );
 
-  const filteredAccounts = accounts?.filter((acc) => {
+  const accounts = Array.isArray(rawAccounts) ? rawAccounts : [];
+  const periods = Array.isArray(rawPeriods) ? rawPeriods : [];
+  const currencies = Array.isArray(rawCurrencies) ? rawCurrencies : [];
+  const taxRates = Array.isArray(rawTaxRates) ? rawTaxRates : [];
+
+  const filteredAccounts = accounts.filter((acc) => {
     const matchesSearch =
       acc.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       acc.code.includes(searchTerm);

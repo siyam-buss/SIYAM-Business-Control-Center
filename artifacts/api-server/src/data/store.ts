@@ -156,6 +156,9 @@ export interface JournalLineRecord {
   credit: number;
   description?: string;
   lineOrder: number;
+  foreignAmount?: number;
+  baseAmount?: number;
+  exchangeRate?: number;
 }
 
 export interface JournalEntryRecord {
@@ -177,6 +180,9 @@ export interface JournalEntryRecord {
   reversedAt?: Date | null;
   reversedBy?: string | null;
   reversalReason?: string | null;
+  exchangeRate?: number;
+  baseCurrency?: string;
+  baseAmount?: number;
   lines: JournalLineRecord[];
   createdAt: Date;
   updatedAt: Date;
@@ -1568,6 +1574,9 @@ class EnterpriseDataStore {
     periodId: string;
     description: string;
     currency?: string;
+    exchangeRate?: number;
+    baseCurrency?: string;
+    baseAmount?: number;
     lines: Array<{
       accountId: string;
       branchId?: string | null;
@@ -1575,6 +1584,9 @@ class EnterpriseDataStore {
       debit: number;
       credit: number;
       description?: string;
+      foreignAmount?: number;
+      baseAmount?: number;
+      exchangeRate?: number;
     }>;
     actorId: string;
     actorName: string;
@@ -1642,6 +1654,9 @@ class EnterpriseDataStore {
         credit: Number(l.credit) || 0,
         description: l.description,
         lineOrder: idx + 1,
+        foreignAmount: l.foreignAmount !== undefined ? Number(l.foreignAmount) : (Number(l.debit) || Number(l.credit) || 0),
+        baseAmount: l.baseAmount !== undefined ? Number(l.baseAmount) : (Number(l.debit) || Number(l.credit) || 0),
+        exchangeRate: l.exchangeRate !== undefined ? Number(l.exchangeRate) : (params.exchangeRate || 1.0),
       };
     });
 
@@ -1661,6 +1676,9 @@ class EnterpriseDataStore {
       isImmutable: true,
       postedAt: new Date(),
       postedBy: params.actorName,
+      exchangeRate: params.exchangeRate || 1.0,
+      baseCurrency: params.baseCurrency || "BDT",
+      baseAmount: params.baseAmount !== undefined ? Number(params.baseAmount) : totalDebit,
       lines: journalLines,
       createdAt: new Date(),
       updatedAt: new Date(),

@@ -29,6 +29,8 @@ import agricultureRouter from "./agriculture";
 import millRouter from "./mill";
 import distributionRouter from "./distribution";
 import aiRouter from "./ai";
+import currenciesRouter from "./currencies";
+import forexRouter from "./forex";
 
 const router: IRouter = Router();
 
@@ -41,6 +43,10 @@ router.use(branchesRouter);
 router.use(warehousesRouter);
 router.use(rolesRouter);
 router.use(accountingRouter);
+router.use(currenciesRouter);
+router.use("/currencies", currenciesRouter);
+router.use("/forex", forexRouter);
+router.use(forexRouter);
 router.use(auditRouter);
 router.use(approvalsRouter);
 router.use(systemRouter);

@@ -30,11 +30,15 @@ interface SecurityTabProps {
 
 export const SecurityTab: React.FC<SecurityTabProps> = ({ scope }) => {
   const { data: accessContext } = useGetAccessContext();
-  const { data: roles } = useListRoles(
+  const { data: rawRoles } = useListRoles(
     { organizationId: scope.organizationId },
     { query: { enabled: Boolean(scope.organizationId) } }
   );
-  const { data: permissions } = useListPermissions();
+  const { data: rawPermissions } = useListPermissions();
+
+  const roles = Array.isArray(rawRoles) ? rawRoles : [];
+  const permissions = Array.isArray(rawPermissions) ? rawPermissions : [];
+  const contextRoles = Array.isArray(accessContext?.roles) ? accessContext.roles : [];
 
   return (
     <div className="space-y-6">
@@ -128,7 +132,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({ scope }) => {
               <div className="flex items-center justify-between">
                 <span className="text-slate-500 font-medium">Assigned Roles:</span>
                 <div className="flex flex-wrap gap-1">
-                  {accessContext?.roles?.map((r) => (
+                  {contextRoles.map((r) => (
                     <Badge key={r.id} className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[10px]">
                       {r.roleName}
                     </Badge>
