@@ -1,6 +1,7 @@
 import { pgTable, varchar, timestamp, pgEnum } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { organizationsTable } from "./organizations";
+import { countriesTable } from "./country";
 
 export const businessStatusEnum = pgEnum("business_status", ["ACTIVE", "INACTIVE", "PLANNING"]);
 export const businessTypeEnum = pgEnum("business_type", [
@@ -28,6 +29,10 @@ export const businessesTable = pgTable("businesses", {
   name: varchar("name", { length: 255 }).notNull(),
   code: varchar("code", { length: 64 }).notNull(),
   businessType: businessTypeEnum("business_type").notNull(),
+  countryCode: varchar("country_code", { length: 2 })
+    .notNull()
+    .default("BD")
+    .references(() => countriesTable.code, { onDelete: "restrict" }),
   baseCurrencyCode: varchar("base_currency_code", { length: 3 }).notNull().default("BDT"),
   fiscalYearStart: timestamp("fiscal_year_start", { withTimezone: true }),
   status: businessStatusEnum("status").notNull().default("ACTIVE"),

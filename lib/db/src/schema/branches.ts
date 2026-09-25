@@ -2,6 +2,7 @@ import { pgTable, varchar, timestamp, text, boolean, pgEnum } from "drizzle-orm/
 import { sql } from "drizzle-orm";
 import { businessesTable } from "./businesses";
 import { organizationsTable } from "./organizations";
+import { countriesTable } from "./country";
 
 export const branchStatusEnum = pgEnum("branch_status", ["ACTIVE", "INACTIVE", "CLOSED"]);
 
@@ -15,6 +16,10 @@ export const branchesTable = pgTable("branches", {
     .references(() => businessesTable.id, { onDelete: "cascade" }),
   code: varchar("code", { length: 64 }).notNull(),
   name: varchar("name", { length: 255 }).notNull(),
+  countryCode: varchar("country_code", { length: 2 })
+    .notNull()
+    .default("BD")
+    .references(() => countriesTable.code, { onDelete: "restrict" }),
   timezone: varchar("timezone", { length: 64 }).notNull().default("Asia/Dhaka"),
   address: text("address"),
   isHeadquarters: boolean("is_headquarters").notNull().default(false),
