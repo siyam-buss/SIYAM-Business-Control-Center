@@ -124,6 +124,32 @@ export function requirePermission(permissionCode: string) {
   };
 }
 
+export function requireOwner(req: Request, res: Response, next: NextFunction): void {
+  if (!req.session) {
+    res.status(401).json({
+      error: "Authentication required.",
+      code: "AUTH_REQUIRED",
+    });
+    return;
+  }
+
+  const roleName = req.session.roleName.toLowerCase();
+  const isOwner =
+    roleName.includes("owner") ||
+    roleName.includes("super administrator") ||
+    roleName.includes("group executive");
+
+  if (!isOwner) {
+    res.status(403).json({
+      error: "Forbidden: Only the business OWNER or Super Administrator can perform this action.",
+      code: "OWNER_ROLE_REQUIRED",
+    });
+    return;
+  }
+
+  next();
+}
+
 export function enforceScope(scopeType: "organization" | "business" | "branch" | "warehouse") {
   return (req: Request, res: Response, next: NextFunction): void => {
     if (!req.session) {

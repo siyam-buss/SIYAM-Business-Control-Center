@@ -10,6 +10,30 @@ export interface UserContext {
   status: "active" | "suspended";
 }
 
+export interface UserRecord {
+  id: string;
+  clerkUserId?: string | null;
+  displayName: string;
+  email: string;
+  position?: string;
+  passwordHash?: string;
+  passwordEncrypted?: string;
+  passwordEncryptionIv?: string;
+  passwordEncryptionTag?: string;
+  createdByOwnerId?: string | null;
+  mustChangePassword: boolean;
+  isActive: boolean;
+  status: "active" | "suspended" | "deactivated";
+  organizationId: string;
+  businessId?: string | null;
+  branchId?: string | null;
+  roleId?: string;
+  roleName?: string;
+  permissions?: Record<string, boolean>;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface OrganizationRecord {
   id: string;
   name: string;
@@ -493,6 +517,7 @@ function computePayloadHash(data: unknown): string {
 
 class EnterpriseDataStore {
   public user: UserContext;
+  public users: UserRecord[] = [];
   public organizations: OrganizationRecord[] = [];
   public businesses: BusinessRecord[] = [];
   public branches: BranchRecord[] = [];
@@ -577,6 +602,23 @@ class EnterpriseDataStore {
       permissionVersion: 1,
     };
     this.organizations.push(defaultOrg);
+
+    // Initial Owner Account
+    this.users.push({
+      id: "00000000-0000-4000-8000-000000000099",
+      clerkUserId: "user_2siyamMasterAdmin001",
+      displayName: "Siyam Ahmed (Group Executive)",
+      email: "prosiyam0001@gmail.com",
+      position: "Owner / Group Executive",
+      createdByOwnerId: null,
+      mustChangePassword: false,
+      isActive: true,
+      status: "active",
+      organizationId: defaultOrg.id,
+      roleName: "Enterprise Super Administrator",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    });
 
     // 2. Businesses
     const bizList: BusinessRecord[] = [

@@ -1,4 +1,4 @@
-import { pgTable, varchar, timestamp, text, boolean, integer, pgEnum } from "drizzle-orm/pg-core";
+import { pgTable, varchar, timestamp, text, boolean, integer, pgEnum, jsonb } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { organizationsTable } from "./organizations";
 import { businessesTable } from "./businesses";
@@ -10,9 +10,18 @@ export const sessionStatusEnum = pgEnum("session_status", ["ACTIVE", "REVOKED", 
 
 export const usersTable = pgTable("users", {
   id: varchar("id", { length: 64 }).primaryKey().default(sql`gen_random_uuid()`),
-  clerkUserId: varchar("clerk_user_id", { length: 128 }).notNull().unique(),
+  clerkUserId: varchar("clerk_user_id", { length: 128 }).unique(),
   displayName: varchar("display_name", { length: 255 }).notNull(),
   email: varchar("email", { length: 255 }).unique(),
+  position: varchar("position", { length: 100 }),
+  permissions: jsonb("permissions").$type<Record<string, boolean>>().default({}),
+  passwordHash: text("password_hash"),
+  passwordEncrypted: text("password_encrypted"),
+  passwordEncryptionIv: varchar("password_encryption_iv", { length: 64 }),
+  passwordEncryptionTag: varchar("password_encryption_tag", { length: 64 }),
+  createdByOwnerId: varchar("created_by_owner_id", { length: 64 }).references((): any => usersTable.id, { onDelete: "set null" }),
+  mustChangePassword: boolean("must_change_password").notNull().default(false),
+  isActive: boolean("is_active").notNull().default(true),
   status: userStatusEnum("status").notNull().default("ACTIVE"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

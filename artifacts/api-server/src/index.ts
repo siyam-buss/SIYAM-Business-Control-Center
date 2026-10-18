@@ -25,15 +25,8 @@ function startServer(port: number, attempt = 1) {
 
   server.on("error", (err: NodeJS.ErrnoException) => {
     if (err.code === "EADDRINUSE") {
-      logger.warn({ port, err: err.message }, `Port ${port} already in use`);
-      if (attempt === 1) {
-        // If port 8080 failed with EADDRINUSE, fallback to port 3000 (and vice versa)
-        const altPort = port === 3000 ? (Number(process.env["PORT"]) || 8080) : 3000;
-        if (altPort !== port) {
-          logger.info(`Retrying on alternative port ${altPort}...`);
-          return startServer(altPort, 2);
-        }
-      }
+      logger.info({ port }, `Port ${port} is already in use by active development server.`);
+      return;
     }
     logger.error({ err, port }, "Fatal error starting HTTP server");
     process.exit(1);

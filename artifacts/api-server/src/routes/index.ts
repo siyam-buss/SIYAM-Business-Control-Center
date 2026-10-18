@@ -31,12 +31,14 @@ import distributionRouter from "./distribution";
 import aiRouter from "./ai";
 import currenciesRouter from "./currencies";
 import forexRouter from "./forex";
+import employeesRouter from "./employees";
 
 const router: IRouter = Router();
 
 router.use(healthRouter);
 router.use(readinessRouter);
 router.use(authRouter);
+router.use(employeesRouter);
 router.use(organizationsRouter);
 router.use(businessesRouter);
 router.use(branchesRouter);
