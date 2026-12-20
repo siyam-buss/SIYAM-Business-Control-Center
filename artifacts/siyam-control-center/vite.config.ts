@@ -53,6 +53,12 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'src'),
+      '@firebase-config': path.resolve(
+        import.meta.dirname,
+        '..',
+        '..',
+        'firebase-applet-config.json',
+      ),
       '@assets': path.resolve(
         import.meta.dirname,
         '..',
@@ -74,6 +80,9 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      allow: [
+        path.resolve(import.meta.dirname, '..', '..'),
+      ],
     },
   },
   preview: {

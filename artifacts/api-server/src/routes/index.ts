@@ -32,6 +32,8 @@ import aiRouter from "./ai";
 import currenciesRouter from "./currencies";
 import forexRouter from "./forex";
 import employeesRouter from "./employees";
+import countriesRouter from "./countries";
+import taxRouter from "./tax";
 
 const router: IRouter = Router();
 
@@ -49,6 +51,10 @@ router.use(currenciesRouter);
 router.use("/currencies", currenciesRouter);
 router.use("/forex", forexRouter);
 router.use(forexRouter);
+router.use(countriesRouter);
+router.use("/countries", countriesRouter);
+router.use(taxRouter);
+router.use("/tax", taxRouter);
 router.use(auditRouter);
 router.use(approvalsRouter);
 router.use(systemRouter);
@@ -76,3 +82,4 @@ router.use("/ai", aiRouter);
 router.use(aiRouter);
 
 export default router;
+

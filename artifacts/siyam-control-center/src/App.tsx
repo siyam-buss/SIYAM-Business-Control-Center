@@ -22,6 +22,7 @@ import { CustomerManagement } from '@/pages/CustomerManagement';
 import { DueManagement } from '@/pages/DueManagement';
 import { PlaceholderModule } from '@/pages/PlaceholderModule';
 import { TeamManagement } from '@/pages/TeamManagement';
+import { GoogleDrive } from '@/pages/GoogleDrive';
 import { ModuleGuard } from '@/components/common/ModuleGuard';
 import { isOwnerRegistered } from '@/lib/team-access-service';
 import { Toaster } from '@/components/ui/toaster';
@@ -170,6 +171,12 @@ export default function App() {
           <Route path="/ai">
             <AppShell>
               <AiCopilot />
+            </AppShell>
+          </Route>
+
+          <Route path="/drive">
+            <AppShell>
+              <GoogleDrive />
             </AppShell>
           </Route>
 

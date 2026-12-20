@@ -25,6 +25,7 @@ const ROUTE_LABELS: Record<string, string> = {
   '/forex': 'Multi-Currency & Forex Management',
   '/approvals': 'Maker-Checker Approval Workflows',
   '/ai': 'V9 Business AI Copilot',
+  '/drive': 'Google Drive Cloud Storage',
   '/settings': 'Multi-Country Governance & Configuration',
 };
 

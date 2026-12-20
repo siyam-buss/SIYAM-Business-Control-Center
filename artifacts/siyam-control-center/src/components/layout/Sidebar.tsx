@@ -31,6 +31,7 @@ import {
   DollarSign,
   Receipt,
   ShieldCheck,
+  HardDrive,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { canUserAccessModule } from '@/lib/team-access-service';
@@ -110,6 +111,13 @@ export function Sidebar() {
 
   // Support Section Items
   const supportNavItems = [
+    {
+      key: 'google_drive',
+      label: 'Google Drive',
+      href: '/drive',
+      icon: HardDrive,
+      badge: 'Cloud',
+    },
     {
       key: 'team_management',
       label: 'Team Management',
